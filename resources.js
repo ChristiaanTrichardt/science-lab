@@ -59,6 +59,10 @@ window.CATEGORIES = [
    --------------------------------------------------------------------- */
 window.RESOURCES = [
   /* ---------- Physics ---------- */
+  {id:"sun-breeze-house", title:"Sun & Breeze House", subtitle:"Heat transfer & energy-efficient design", category:"physics", type:"interactive", years:"Year 8–10",
+    description:"Design an energy-efficient house in Perth, Canberra or Hobart. Paint rooms, place windows, plant trees and pick insulation, glazing, solar and more. Then see it in 3D with the real sun's path, simulated hour by hour through conduction, convection and radiation. Download a floor plan, 3D image, stats card or poster.",
+    path:"resources/sun-breeze-house/index.html", thumb:"resources/sun-breeze-house/thumb.svg", emoji:"🏡", added:"2026-11-30",
+    tags:["heat transfer","conduction","convection","radiation","insulation","energy efficiency","passive solar","sustainability","house design","3D","Perth"]},
   {id:"blackout-city", title:"Blackout City", subtitle:"Circuit-building game", category:"physics", type:"interactive", years:"Year 9–10",
     description:"The city has lost power! Wire up a living isometric town district by district. Real circuit physics, happy (or grumpy) residents, a budget, and electron flow you can switch to conventional current. Then race the clock in Circuit Sprint.",
     path:"resources/blackout-city/index.html", thumb:"resources/blackout-city/thumb.svg", emoji:"⚡", added:"2026-11-26",

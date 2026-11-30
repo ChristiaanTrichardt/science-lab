@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sun &amp; Breeze House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f1e6;--card:#fffdf8;--ink:#2b2a24;--ink2:#5d5a4f;--ink3:#8b8777;--line:#e3dccb;
+  --leaf:#2f6b3f;--leaf2:#4f9a5d;--leafbg:#e5f1e2;--terra:#c8643a;--terrabg:#fbe7dc;--sky:#3f8fd2;--skybg:#e1eefa;--sun:#f0a92a;--sunbg:#fdf1d6;
+  --conduct:#c8643a;--convect:#3f8fd2;--radiate:#e2a21a;
+  --head:'Fraunces',Georgia,serif;--r:18px;--shadow:0 1px 2px rgba(60,50,20,.06),0 8px 24px -12px rgba(60,50,20,.18)
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'Outfit',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background-image:radial-gradient(circle at 1px 1px,rgba(120,100,60,.08) 1px,transparent 0);background-size:22px 22px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:var(--head);font-weight:800;margin:0;letter-spacing:-.01em}
+.hidden{display:none!important}
+.card,.sec,.view{scroll-margin-top:110px}
+.wrap{max-width:1380px;margin:0 auto;padding:12px 16px 60px}
+/* top bar */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px 14px;box-shadow:var(--shadow);position:sticky;top:8px;z-index:20}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;background:linear-gradient(135deg,#fde7b0,#cfe9c9)}
+.brand h1{font-size:1.35rem;line-height:1}
+.brand small{display:block;color:var(--ink3);font-weight:600;font-size:.78rem;margin-top:3px}
+.seg{display:inline-flex;background:#efe9db;border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:999px;font-weight:700;font-size:.88rem;color:var(--ink2);white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.sp{flex:1}
+.quick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qs{display:flex;flex-direction:column;align-items:flex-start;padding:4px 10px;border-radius:12px;background:#f3eee2;min-width:84px}
+.qs b{font-size:1.02rem;font-weight:800}
+.qs span{font-size:.7rem;color:var(--ink3);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.starbadge{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:14px;background:linear-gradient(135deg,#fff4cf,#ffe4a3);border:1px solid #f1cf73;font-weight:800}
+.starbadge .n{font-family:var(--head);font-size:1.4rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px;font-weight:700;font-size:.9rem;transition:transform .1s,background .15s}
+.btn:hover{background:#f6f0e2}
+.btn:active{transform:scale(.97)}
+.btn.go{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.btn.go:hover{background:#285e37}
+.btn.sm{padding:6px 10px;font-size:.82rem;border-radius:10px}
+/* layout */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;margin-top:16px;align-items:start}
+@media (max-width:1080px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.stage{padding:10px}
+.stagebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 2px 10px}
+.view{position:relative;border-radius:14px;overflow:hidden;background:#dfe9d6}
+#plan{display:block;width:100%;touch-action:none;cursor:crosshair}
+#v3d{position:relative;width:100%;aspect-ratio:16/10;background:#bcd9ef;touch-action:none;cursor:grab}
+#v3d canvas{display:block;width:100%!important;height:100%!important}
+#v3d.drag{cursor:grabbing}
+.overlay{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.pill{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(255,253,248,.92);border:1px solid var(--line);font-weight:700;font-size:.82rem;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.legend{position:absolute;right:10px;bottom:10px;padding:8px 10px;border-radius:12px;background:rgba(255,253,248,.94);border:1px solid var(--line);font-size:.78rem;font-weight:600;max-width:240px}
+.legend .grad{height:10px;border-radius:6px;background:linear-gradient(90deg,#2b6cd6,#5fc3c9,#f5d34f,#ef7d32,#d6332b);margin:4px 0}
+.ctrl3d{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 2px 2px}
+.ctrl3d input[type=range]{width:180px;accent-color:var(--sun)}
+.tools{display:flex;flex-direction:column;gap:8px;padding-top:10px}
+.tgroup{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tgroup > b{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);width:76px}
+.tool{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:6px 10px;font-weight:700;font-size:.84rem}
+.tool .sw{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
+.tool.on{border-color:var(--leaf);background:var(--leafbg);box-shadow:0 0 0 2px rgba(47,107,63,.18)}
+.hintbar{font-size:.85rem;color:var(--ink2);font-weight:600;padding:8px 10px;border-radius:10px;background:#f4efe3}
+/* panels */
+.side{position:sticky;top:96px;max-height:calc(100vh - 110px);display:flex;flex-direction:column}
+@media (max-width:1080px){.side{position:static;max-height:none}}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:9px 4px;border-radius:10px;font-weight:800;font-size:.9rem;color:var(--ink2)}
+.tabs button.on{background:var(--leafbg);color:var(--leaf)}
+.panel{overflow:auto;padding:12px 14px 18px}
+.grp{margin-bottom:18px}
+.grp h3{font-size:1.02rem;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.grp .why{font-size:.82rem;color:var(--ink2);margin:0 0 8px;line-height:1.4}
+.ht{display:inline-block;font-family:'Outfit';font-size:.64rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;color:#fff;vertical-align:middle}
+.ht.cd{background:var(--conduct)}.ht.cv{background:var(--convect)}.ht.rd{background:var(--radiate)}
+.choices{display:grid;gap:6px}
+.choice{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px}
+.choice .dot{width:16px;height:16px;border-radius:50%;border:2px solid #c9c1ad;margin-top:2px}
+.choice.on{border-color:var(--leaf);background:#f3f9f1}
+.choice.on .dot{border-color:var(--leaf);background:radial-gradient(var(--leaf) 45%,transparent 50%)}
+.choice b{font-size:.9rem}
+.choice small{display:block;color:var(--ink2);font-size:.78rem;line-height:1.35;margin-top:2px}
+.cost{font-size:.72rem;font-weight:800;color:var(--ink3);white-space:nowrap;margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.84rem}
+.chip.on{border-color:var(--leaf);background:var(--leafbg);color:var(--leaf)}
+.swatch{width:34px;height:34px;border-radius:10px;border:2px solid var(--line)}
+.swatch.on{border-color:var(--leaf);box-shadow:0 0 0 3px rgba(47,107,63,.25)}
+.toggle{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--leaf);margin-top:2px;flex:none}
+.toggle b{font-size:.9rem}.toggle small{display:block;color:var(--ink2);font-size:.78rem;line-height:1.35}
+.slider{display:flex;align-items:center;gap:10px}
+.slider input{flex:1;accent-color:var(--leaf)}
+.slider output{font-weight:800;min-width:64px;text-align:right}
+.eavebox{border:1px solid var(--line);border-radius:12px;background:#fbf8f0;padding:6px;margin-top:8px}
+/* results */
+.sec{margin-top:18px}
+.sechead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 4px 10px}
+.sechead h2{font-size:1.5rem}
+.sechead p{margin:0;color:var(--ink2);font-weight:500}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{padding:14px}
+.kpi .lab{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+.kpi .val{font-family:var(--head);font-size:1.9rem;line-height:1.1;margin-top:4px}
+.kpi .sub{font-size:.82rem;color:var(--ink2);margin-top:4px;line-height:1.35}
+.kpi.stars{background:linear-gradient(135deg,#fff8de,#fdeab4);border-color:#f1d488}
+.starrow{font-size:1.15rem;letter-spacing:1px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.box{padding:14px}
+.box h3{font-size:1.1rem;margin-bottom:4px}
+.box .why{font-size:.84rem;color:var(--ink2);margin:0 0 10px}
+.chart svg{display:block;width:100%;height:auto}
+.flowrow{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;font-size:.82rem;font-weight:600;margin:5px 0}
+.flowrow .bars{position:relative;height:18px}
+.flowrow .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#bdb6a3}
+.flowrow .b{position:absolute;top:2px;height:14px;border-radius:4px}
+.flowrow .v{position:absolute;top:0;font-size:.72rem;font-weight:800;color:var(--ink2)}
+.keyrow{display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;font-weight:700;color:var(--ink2);margin-top:8px}
+.keyrow i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.tips{display:grid;gap:8px}
+.tip{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:start;padding:10px 12px;border-radius:12px;font-size:.88rem;line-height:1.4;font-weight:500}
+.tip .i{font-size:1.3rem;text-align:center}
+.tip.good{background:var(--leafbg)}
+.tip.bad{background:var(--terrabg)}
+.chall{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.ch{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;border:1.5px dashed #d9d0bb;background:#fffdf7}
+.ch .e{font-size:1.6rem}
+.ch b{display:block;font-size:.95rem}
+.ch small{color:var(--ink2);font-size:.8rem;line-height:1.35;display:block}
+.ch .st{font-size:.76rem;font-weight:800;margin-top:4px;color:var(--ink3)}
+.ch.done{border-style:solid;border-color:#9fcc96;background:#eef8eb}
+.ch.done .st{color:var(--leaf)}
+.share{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.sharebtn{display:flex;gap:12px;align-items:center;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:#fff}
+.sharebtn:hover{border-color:var(--leaf);background:#f6fbf4}
+.sharebtn .e{font-size:1.8rem}
+.sharebtn b{display:block}
+.sharebtn small{color:var(--ink2);font-size:.8rem}
+input.txt{border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;min-width:240px}
+/* modal */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(43,42,36,.45);display:grid;place-items:center;padding:16px}
+.mcard{background:var(--card);border-radius:24px;max-width:860px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:26px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}
+.mcard h2{font-size:2rem}
+.mcard p{color:var(--ink2);line-height:1.5}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 18px}
+.pickc{text-align:left;padding:14px;border:2px solid var(--line);border-radius:16px;background:#fff}
+.pickc.on{border-color:var(--leaf);background:#f3f9f1}
+.pickc .e{font-size:2rem}
+.pickc b{display:block;font-size:1.05rem;margin-top:4px}
+.pickc small{color:var(--ink2);font-size:.84rem;line-height:1.4;display:block;margin-top:2px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:80;background:#2b2a24;color:#fff;padding:12px 18px;border-radius:14px;font-weight:600;max-width:calc(100% - 32px);transition:opacity .3s;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.climblurb{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--skybg);font-size:.88rem;line-height:1.45;margin-top:10px}
+@media (max-width:620px){.brand h1{font-size:1.1rem}.quick .qs{min-width:70px}.tgroup > b{width:100%}.flowrow{grid-template-columns:110px 1fr}.mcard{padding:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">🌿</div><div><h1>Sun &amp; Breeze House</h1><small>Design a house that uses nature to stay comfortable</small></div></div>
+    <div class="seg" id="climSeg"></div>
+    <span class="sp"></span>
+    <div class="quick">
+      <div class="starbadge" title="Energy star rating (simplified, like NatHERS)">⭐ <span class="n" id="qStars">-</span><small style="font-weight:700;color:#8a6a12">/10</small></div>
+      <div class="qs"><span>Energy</span><b id="qEnergy">-</b></div>
+      <div class="qs"><span>Bills / yr</span><b id="qBill">-</b></div>
+      <div class="qs"><span>Natural comfort</span><b id="qComfort">-</b></div>
+    </div>
+    <button class="btn" id="newBtn">🏡 New house</button>
+  </header>
+
+  <div class="main">
+    <section class="card stage">
+      <div class="stagebar">
+        <div class="seg" id="viewSeg"><button data-v="plan" class="on">🗺️ Floor plan</button><button data-v="3d">🏠 3D view</button></div>
+        <span class="sp"></span>
+        <div class="seg"><button id="rotL" title="Turn north anticlockwise">⟲</button><button id="rotLabel" style="pointer-events:none">Up = North</button><button id="rotR" title="Turn north clockwise">⟳</button></div>
+        <button class="btn sm" id="undoBtn" title="Undo">↶ Undo</button>
+      </div>
+      <div class="view" id="planWrap"><canvas id="plan"></canvas></div>
+      <div class="view hidden" id="v3dWrap"><div id="v3d"></div>
+        <div class="overlay"><span class="pill" id="sunInfo">☀️</span></div>
+        <div class="legend hidden" id="thermLegend"><b>🌡️ Heat-leak camera</b><div class="grad"></div><div style="display:flex;justify-content:space-between"><span>Holds heat well</span><span>Leaks heat</span></div><div style="margin-top:4px;color:var(--ink2)">Colours show how easily heat <b>conducts</b> through each part (its U-value).</div></div>
+      </div>
+      <div id="planTools" class="tools"></div>
+      <div id="tools3d" class="ctrl3d hidden">
+        <div class="seg" id="seasonSeg"><button data-s="summer" class="on">☀️ Summer</button><button data-s="equinox">🍂 Autumn</button><button data-s="winter">❄️ Winter</button></div>
+        <label class="pill" style="box-shadow:none">🕒 <input type="range" id="hour" min="5" max="20" step=".25" value="14"><span id="hourLab">2 pm</span></label>
+        <button class="btn sm" id="playSun">▶ Play the day</button>
+        <button class="btn sm" id="roofBtn">👁️ Look inside</button>
+        <button class="btn sm" id="thermBtn">🌡️ Heat-leak camera</button>
+        <button class="btn sm" id="resetCam">🎯 Reset view</button>
+      </div>
+    </section>
+
+    <aside class="card side">
+      <div class="tabs" id="tabs"><button data-t="build" class="on">🧱 Build</button><button data-t="nature">🌿 Nature</button><button data-t="power">⚡ Power</button></div>
+      <div class="panel" id="panel"></div>
+    </aside>
+  </div>
+
+  <section class="sec">
+    <div class="sechead"><h2>📊 How does your house perform?</h2><p id="resSub">A full year is simulated hour by hour using real climate data and the sun's path.</p></div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="sec grid2">
+    <div class="card box"><h3>⚡ Where your energy goes (per year)</h3><p class="why">Each bar is how much energy that job uses. Solar panels make energy to cancel some of it out.</p><div class="chart" id="useChart"></div></div>
+    <div class="card box"><h3>📅 Heating and cooling, month by month</h3><p class="why">How much heat your heater adds (orange) or your air-con removes (blue) each month.</p><div class="chart" id="monthChart"></div></div>
+  </section>
+
+  <section class="sec">
+    <div class="card box">
+      <h3>🔥 Where does the heat go? Heat transfer on a typical day</h3>
+      <p class="why">Heat always flows from <b>hot to cold</b>. Bars to the <b>left</b> are heat LEAVING your house. Bars to the <b>right</b> are heat COMING IN. Colours show how the heat travels.</p>
+      <div class="grid2" id="flows"></div>
+      <div class="keyrow"><span><i style="background:var(--conduct)"></i>Conduction: heat passing through solid materials</span><span><i style="background:var(--convect)"></i>Convection: heat carried by moving air</span><span><i style="background:var(--radiate)"></i>Radiation: heat from the sun's rays</span><span><i style="background:#8c7ae0"></i>Heater / air-con / people</span></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="card box">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <div><h3>🌡️ Day explorer: how warm is it inside?</h3><p class="why" style="margin:0">Watch the indoor temperature over 24 hours. The green band (18–26 °C) is comfortable.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="seg" id="dayProf"></div>
+          <div class="seg" id="dayMode"><button data-m="free" class="on">🌿 Nature only</button><button data-m="hvac">🔌 With heater + air-con</button></div>
+        </div>
+      </div>
+      <div class="chart" id="dayChart" style="margin-top:10px"></div>
+      <div id="daySum" class="hintbar" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section class="sec grid2">
+    <div class="card box"><h3>🧑‍🌾 Nature coach</h3><p class="why">What's working, and what you could improve. Updates as you design.</p><div class="tips" id="tips"></div></div>
+    <div class="card box"><h3>🏆 Challenges</h3><p class="why" id="challSub"></p><div class="chall" id="chall"></div></div>
+  </section>
+
+  <section class="sec">
+    <div class="card box">
+      <h3>📤 Share your house</h3>
+      <p class="why">Download pictures of your design to hand in or share. Use <b>Save design</b> to keep working on it later.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><label style="font-weight:700">Designer's name</label><input class="txt" id="nameIn" placeholder="Your name" maxlength="40"><input class="txt" id="houseIn" placeholder="House name e.g. 'The Breezeway'" maxlength="40"></div>
+      <div class="share">
+        <button class="sharebtn" data-x="poster"><span class="e">🖼️</span><span><b>Poster (everything)</b><small>3D view + floor plan + stats in one image</small></span></button>
+        <button class="sharebtn" data-x="plan"><span class="e">🗺️</span><span><b>Floor plan</b><small>PNG image of your plan</small></span></button>
+        <button class="sharebtn" data-x="3d"><span class="e">🏠</span><span><b>3D picture</b><small>PNG of the current 3D view</small></span></button>
+        <button class="sharebtn" data-x="stats"><span class="e">📊</span><span><b>Energy stats card</b><small>Star rating, energy, bills and CO₂</small></span></button>
+        <button class="sharebtn" data-x="save"><span class="e">💾</span><span><b>Save design</b><small>Download a file to open later</small></span></button>
+        <button class="sharebtn" data-x="open"><span class="e">📂</span><span><b>Open design</b><small>Load a saved design file</small></span></button>
+        <button class="sharebtn" data-x="link"><span class="e">🔗</span><span><b>Copy share link</b><small>Anyone with the link sees your house</small></span></button>
+      </div>
+      <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+    </div>
+  </section>
+  <p style="text-align:center;color:var(--ink3);font-size:.8rem;margin-top:24px">The energy model is simplified for learning. It uses real climate averages and sun angles, but real houses need a full NatHERS assessment.</p>
+</div>
+<div class="modal hidden" id="modal"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="engine.js"></script>
+<script src="plan.js"></script>
+<script src="house3d.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
