@@ -45,6 +45,7 @@ button{cursor:pointer}
 .status{display:flex;flex-wrap:wrap;gap:6px;font-size:.8rem;font-weight:700;color:var(--ink2);margin-top:8px}
 .status span{padding:4px 8px;border-radius:8px;background:#f1f4f9}
 .status .bump{background:#fee2e2;color:#b42318}
+.status .pts{background:#fef3c7;color:#78350f}
 .desc{font-size:.86rem;color:var(--ink2);margin:6px 2px 0}
 .msg{padding:10px 12px;border-radius:12px;font-weight:600;font-size:.88rem;line-height:1.45}
 .msg.good{background:#dcfce7;color:#14532d}.msg.bad{background:#fee2e2;color:#7f1d1d}.msg.warn{background:#fef3c7;color:#78350f}.msg.info{background:#e0ecff;color:#1e3a8a}
@@ -119,6 +120,7 @@ code{background:#eef2f8;padding:1px 6px;border-radius:6px;font-size:.88em}
           <label class="chk"><input type="checkbox" id="matchT"> 60 s match timer</label>
           <label class="chk"><input type="checkbox" id="resetRun"> Reset field on Run</label>
           <label class="chk"><input type="checkbox" id="beam" checked> Show distance sensor</label>
+          <label class="chk" id="colWrap"><input type="checkbox" id="colRule" checked> Bag colour must match goal</label>
         </div>
       </div>
       <div class="card">

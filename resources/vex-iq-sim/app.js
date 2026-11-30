@@ -13,7 +13,32 @@ const BALL = (x, y, color) => ({kind: 'piece', shape: 'ball', x, y, r: 40, color
 const CUBE = (x, y, color) => ({kind: 'piece', shape: 'cube', x, y, r: 38, color});
 const ZONE = (x, y, w, h, color, label) => ({kind: 'zone', x, y, w, h, color, label});
 const WALL = (x, y, w, h) => ({kind: 'wall', x, y, w, h});
+/* ---------- this season: Level Up (layout read from the official field picture; positions approximate) ---------- */
+const BAG = (tx, ty, color) => ({kind: 'piece', shape: 'bag', x: tx * TILE, y: ty * TILE, r: 45, color});
+const GOAL = (level, color, x, y, w, h, solid) => ({kind: 'goal', level, color, shape: 'rect', x, y, w, h, solid: !!solid, arm: [0, 40, 100, 170, 250][level]});
+const FUNNEL = (x, y) => ({kind: 'goal', level: 4, color: 'any', shape: 'circle', x, y, r: 150, arm: 250});
+const POST = (x, y) => ({kind: 'post', x, y, r: 100});
+const LEVELUP = {
+  name: '🏆 Level Up (2026–27 season)', season: true, carry: 1,
+  desc: 'Score bean bags in goals: floor 1 · L1 3 · L2 6 · L3 12 · L4 16 points. Raise the arm high enough BEFORE releasing (the needed arm position is shown on each goal). One bag at a time!',
+  start: {x: 500, y: 1250, a: 0},
+  items: [
+    // floor goals along the side walls (between the coloured line and the wall)
+    GOAL(0, 'red', 0, 380, 183, 960), GOAL(0, 'blue', 0, 1340, 183, 489), GOAL(0, 'red', FW - 183, 0, 183, 300), GOAL(0, 'blue', FW - 183, 300, 183, 1149),
+    // stepped goals in opposite corners
+    GOAL(1, 'red', 0, 0, 610, 380, true), GOAL(2, 'red', 0, 0, 430, 270), GOAL(3, 'red', 0, 0, 250, 160),
+    GOAL(1, 'blue', FW - 610, FH - 380, 610, 380, true), GOAL(2, 'blue', FW - 430, FH - 270, 430, 270), GOAL(3, 'blue', FW - 250, FH - 160, 250, 160),
+    // centre posts, the two L4 funnels on top of two of them, and the long yellow barriers
+    POST(914, 731), POST(1524, 731), POST(914, 1097), POST(1524, 1097), FUNNEL(914, 731), FUNNEL(1524, 1097),
+    Object.assign({kind: 'wall', x: 884, y: 0, w: 60, h: 631}, {yellow: true}), Object.assign({kind: 'wall', x: 1494, y: 1197, w: 60, h: 632}, {yellow: true}),
+    // bean bags
+    ...[[2.5, .5], [1.4, 1.5], [1.3, 2.4], [2.6, 2.4], [1.2, 3.4], [1.6, 5.2], [2.7, 5.2], [4.0, 2.4]].map(([x, y]) => BAG(x, y, 'blue')),
+    ...[[5.5, 5.5], [6.6, 4.5], [6.7, 3.6], [5.4, 3.6], [6.8, 2.6], [6.4, .8], [5.3, .8], [4.0, 3.6]].map(([x, y]) => BAG(x, y, 'red')),
+    ...[[3.6, 2.4], [4.4, 2.4], [3.6, 3.6], [4.4, 3.6]].map(([x, y]) => BAG(x, y, 'yellow'))
+  ]
+};
 const FIELDS = {
+  levelup: LEVELUP,
   empty: {name: 'Empty practice field', desc: 'A blank 8 × 6 ft field. Use ✏️ Edit to add your own targets, pieces and walls.', start: {x: 450, y: FH / 2, a: 0}, items: []},
   targets: {name: 'Challenge 1: Target practice', desc: 'Drive over all 3 targets. Plan each distance and turn with the 📏 measuring tool.', start: {x: 350, y: 1450, a: 0},
     items: [T(1050, 1450, 1), T(1050, 700, 2), T(1900, 400, 3)]},
@@ -34,10 +59,10 @@ let saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const sim = new Sim();
 let robotCfg = saved.robot || JSON.parse(JSON.stringify(ROBOTS.clawbot));
 sim.calib = saved.calib || {dist: 1, turn: 1};
-let fieldKey = saved.fieldKey || 'targets', customField = saved.customField || null;
+let fieldKey = saved.fieldKey || 'levelup', customField = saved.customField || null;
 let mode = 'run', running = false, api = null, speed = 1, matchTimer = !!saved.match, resetOnRun = saved.resetOnRun !== false, runStart = 0, endMsg = '', warnings = [];
 let sel = null, drag = null, measure = null, keys = {};
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ws: Blockly.serialization.workspaces.save(ws), robot: robotCfg, calib: sim.calib, fieldKey, customField, match: matchTimer, resetOnRun})); } catch (e) {} };
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ws: Blockly.serialization.workspaces.save(ws), robot: robotCfg, calib: sim.calib, fieldKey, customField, match: matchTimer, resetOnRun, colourRule: sim.colourRule})); } catch (e) {} };
 const currentField = () => fieldKey === 'custom' && customField ? customField : FIELDS[fieldKey] || FIELDS.empty;
 
 /* ---------- Blockly workspace ---------- */
@@ -49,10 +74,10 @@ const ws = Blockly.inject('blockly', {
   theme: Blockly.Theme.defineTheme('iqTheme', {base: Blockly.Themes.Classic, componentStyles: {workspaceBackgroundColour: '#f9fafc', toolboxBackgroundColour: '#ffffff', toolboxForegroundColour: '#33415c', flyoutBackgroundColour: '#f2f4f8', flyoutOpacity: 1, scrollbarColour: '#c9d1de'}, fontStyle: {family: 'Inter, system-ui, sans-serif', weight: '600', size: 11}})
 });
 function starter() {
-  return {blocks: {languageVersion: 0, blocks: [{type: 'iq_start', x: 40, y: 40, next: {block: {type: 'iq_drive_for', fields: {DIR: 'fwd', UNITS: 'mm', WAIT: 'wait'}, inputs: {DIST: {shadow: {type: 'math_number', fields: {NUM: 700}}}},
+  return {blocks: {languageVersion: 0, blocks: [{type: 'iq_start', x: 40, y: 40, next: {block: {type: 'iq_drive_for', fields: {DIR: 'fwd', UNITS: 'mm', WAIT: 'wait'}, inputs: {DIST: {shadow: {type: 'math_number', fields: {NUM: 150}}}},
     next: {block: {type: 'iq_turn_for', fields: {DIR: 'left', WAIT: 'wait'}, inputs: {DEG: {shadow: {type: 'math_number', fields: {NUM: 90}}}},
-      next: {block: {type: 'iq_drive_for', fields: {DIR: 'fwd', UNITS: 'mm', WAIT: 'wait'}, inputs: {DIST: {shadow: {type: 'math_number', fields: {NUM: 750}}}},
-        next: {block: {type: 'iq_print', fields: {NL: 'nl'}, inputs: {TEXT: {shadow: {type: 'text', fields: {TEXT: 'Made it!'}}}}}}}}}}}}}]}};
+      next: {block: {type: 'iq_drive_for', fields: {DIR: 'fwd', UNITS: 'mm', WAIT: 'wait'}, inputs: {DIST: {shadow: {type: 'math_number', fields: {NUM: 300}}}},
+        next: {block: {type: 'iq_print', fields: {NL: 'nl'}, inputs: {TEXT: {shadow: {type: 'text', fields: {TEXT: 'Hello Level Up!'}}}}}}}}}}}}}]}};
 }
 try { Blockly.serialization.workspaces.load(saved.ws || starter(), ws); } catch (e) { Blockly.serialization.workspaces.load(starter(), ws); }
 let saveT = null; ws.addChangeListener(e => { if (e.isUiEvent) return; clearTimeout(saveT); saveT = setTimeout(persist, 400); });
@@ -97,8 +122,26 @@ function draw() {
     ctx.fillStyle = '#fff'; ctx.font = `800 ${R * .55}px Inter, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (it.n) { ctx.fillStyle = it.hit ? '#fff' : '#111'; ctx.fillText(it.hit ? '✓' : it.n, it.x, it.y + R * 1.45 > FH ? it.y - R * 1.4 : it.y + R * 1.45); }
   }
+  // floor goals and raised goals
+  const AC = c => c === 'red' ? '#e5484d' : c === 'blue' ? '#3e8ef7' : '#f5c518';
+  for (const g of sim.items) if (g.kind === 'goal' && g.level === 0) { ctx.fillStyle = AC(g.color) + '30'; ctx.fillRect(g.x, g.y, g.w, g.h); ctx.fillStyle = AC(g.color); const inner = g.x < FW / 2 ? g.x + g.w - 10 : g.x; ctx.fillRect(inner, g.y, 10, g.h);
+    ctx.save(); ctx.translate(g.x + g.w / 2, g.y + g.h / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = AC(g.color); ctx.globalAlpha = .7; ctx.font = '800 44px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (g.h > 280) ctx.fillText('FLOOR 1', 0, 0); ctx.restore(); }
+  for (const g of sim.items.filter(i => i.kind === 'goal' && i.shape === 'rect' && i.level >= 1).sort((a, b) => a.level - b.level)) {
+    ctx.fillStyle = ['', '#3a3f4b', '#2f333d', '#24272f'][g.level]; ctx.fillRect(g.x, g.y, g.w, g.h);
+    ctx.strokeStyle = AC(g.color); ctx.lineWidth = 8; ctx.strokeRect(g.x + 4, g.y + 4, g.w - 8, g.h - 8);
+    const near = g.x < FW / 2; ctx.fillStyle = '#fff'; ctx.font = '800 40px Inter'; ctx.textAlign = near ? 'right' : 'left'; ctx.textBaseline = near ? 'bottom' : 'top';
+    const lx = near ? g.x + g.w - 16 : g.x + 16, ly = near ? g.y + g.h - 12 : g.y + 12;
+    ctx.fillText(`L${g.level}`, lx, ly); ctx.font = '700 24px Inter'; ctx.fillStyle = '#ffd60a'; ctx.fillText(`arm ≥ ${g.arm}°`, lx, near ? ly - 42 : ly + 44);
+  }
+  for (const p of sim.items) if (p.kind === 'post') { ctx.fillStyle = '#1b1d22'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.fillStyle = '#f5c518'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .38, 0, 7); ctx.fill(); }
+  for (const g of sim.items) if (g.kind === 'goal' && g.shape === 'circle') {
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 26; ctx.beginPath(); for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI * 2 + Math.PI / 8; ctx[k ? 'lineTo' : 'moveTo'](g.x + Math.cos(a) * g.r, g.y + Math.sin(a) * g.r); } ctx.stroke();
+    ctx.strokeStyle = '#d8dce3'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '800 34px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('L4', g.x, g.y - g.r - 34); ctx.font = '700 22px Inter'; ctx.fillStyle = '#ffd60a'; ctx.fillText(`arm ≥ ${g.arm}°`, g.x, g.y + g.r + 30);
+  }
   // obstacles
-  for (const it of sim.items) if (it.kind === 'wall') {
+  for (const it of sim.items) if (it.kind === 'wall' && it.yellow) { ctx.fillStyle = '#f5c518'; ctx.fillRect(it.x, it.y, it.w, it.h); ctx.strokeStyle = '#9c7d00'; ctx.lineWidth = 4 * px; ctx.strokeRect(it.x, it.y, it.w, it.h); }
+  for (const it of sim.items) if (it.kind === 'wall' && !it.yellow) {
     ctx.fillStyle = '#b8bfcc'; ctx.fillRect(it.x, it.y, it.w, it.h); ctx.strokeStyle = '#7c8596'; ctx.lineWidth = 4 * px; ctx.strokeRect(it.x, it.y, it.w, it.h);
     ctx.save(); ctx.beginPath(); ctx.rect(it.x, it.y, it.w, it.h); ctx.clip(); ctx.strokeStyle = 'rgba(80,90,110,.35)'; ctx.lineWidth = 6 * px;
     for (let k = -it.h; k < it.w; k += 40) { ctx.beginPath(); ctx.moveTo(it.x + k, it.y + it.h); ctx.lineTo(it.x + k + it.h, it.y); ctx.stroke(); } ctx.restore();
@@ -126,6 +169,12 @@ function draw() {
 function drawPiece(it) {
   const c = COLORS[it.color] || '#888';
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(it.x + 6, it.y + 8, it.r, 0, 7); ctx.fill();
+  if (it.shape === 'bag') {
+    ctx.save(); ctx.translate(it.x, it.y); ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-51, -38, 102, 76, 16) : ctx.rect(-51, -38, 102, 76); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-22, 10); ctx.lineTo(0, -12); ctx.lineTo(22, 10); ctx.stroke();
+    if (it.scored) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.strokeRect(-55, -42, 110, 84); ctx.fillStyle = '#fff'; ctx.font = '800 30px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('L' + it.scored.level, 0, 56); }
+    ctx.restore(); return;
+  }
   if (it.shape === 'cube') { ctx.fillStyle = c; const r = it.r; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(it.x - r, it.y - r, r * 2, r * 2, 10) : ctx.rect(it.x - r, it.y - r, r * 2, r * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 4; ctx.strokeRect(it.x - r * .55, it.y - r * .55, r * 1.1, r * 1.1); }
   else { const g = ctx.createRadialGradient(it.x - it.r * .35, it.y - it.r * .35, 2, it.x, it.y, it.r); g.addColorStop(0, '#fff'); g.addColorStop(.25, c); g.addColorStop(1, c); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, 7); ctx.fill(); }
 }
@@ -222,6 +271,7 @@ function finished(t) {
   const sc = sim.score();
   let txt = `✅ Program finished in <b>${t} s</b>.`;
   if (sc.targetTotal) txt += ` Targets: <b>${sc.targets}/${sc.targetTotal}</b>${sc.targets === sc.targetTotal ? ' 🎉' : ''}.`;
+  if (sc.pts) { const L = sc.pts.byLevel, names = ['Floor', 'L1', 'L2', 'L3', 'L4']; txt += ' 🏆 Score: <b>' + sc.pts.total + (sc.pts.total === 1 ? ' point' : ' points') + '</b>' + (sc.pts.total ? ' (' + L.map((n, i) => n ? names[i] + ' ×' + n : '').filter(Boolean).join(', ') + ')' : '') + '.'; }
   if (sc.hasZones) txt += ` Pieces in zones: <b>${sc.inZone}/${sc.pieces}</b>${sc.inZone === sc.pieces ? ' 🎉' : ''}.`;
   if (sc.hits) txt += ` Hit a wall ${sc.hits} time${sc.hits > 1 ? 's' : ''} 🧱.`;
   if (warnings.length) txt += '<br>⚠️ ' + warnings.map(esc).join('<br>⚠️ ');
@@ -231,6 +281,8 @@ function status() {
   const r = sim.r, sc = sim.score(), t = running ? sim.t - runStart : null;
   const parts = [`<span>⏱ ${t == null ? '-' : (matchTimer ? Math.max(0, 60 - t).toFixed(1) + ' s left' : t.toFixed(1) + ' s')}</span>`, `<span>🧭 ${sim.heading().toFixed(0)}°</span>`, `<span>📍 ${Math.round(r.x)}, ${Math.round(r.y)} mm</span>`];
   if ((robotCfg.sensors || []).some(s => s.type === 'distance')) { const q = sim.ray(2000); parts.push(`<span>📡 ${q.what ? Math.round(q.d) + ' mm' : 'nothing'}</span>`); }
+  if (sc.pts) parts.push('<span class="pts">🏆 ' + sc.pts.total + ' pts</span>');
+  const ev = sim.events && sim.events[sim.events.length - 1]; if (ev && sim.t - ev.t < 2.5) parts.push('<span class="' + (ev.bad ? 'bump' : 'pts') + '">' + esc(ev.text) + '</span>');
   if (sc.targetTotal) parts.push(`<span>🎯 ${sc.targets}/${sc.targetTotal}</span>`);
   if (sc.hasZones) parts.push(`<span>📦 ${sc.inZone}/${sc.pieces} in zone</span>`);
   if (r.bumped) parts.push('<span class="bump">🧱 Bump!</span>');
@@ -326,9 +378,10 @@ function propsBar() {
 /* ---------- field picker ---------- */
 function renderFieldSelect() {
   const s = $('#fieldSel');
-  s.innerHTML = Object.entries(FIELDS).map(([k, f]) => `<option value="${k}">${esc(f.name)}</option>`).join('') + (customField ? '<option value="custom">✏️ My custom field</option>' : '') + '<option value="season" disabled>🏆 This season\'s game (coming soon)</option>';
+  s.innerHTML = Object.entries(FIELDS).map(([k, f]) => `<option value="${k}">${esc(f.name)}</option>`).join('') + (customField ? '<option value="custom">✏️ My custom field</option>' : '') ;
   s.value = fieldKey;
   $('#fieldDesc').textContent = currentField().desc || '';
+  $('#colWrap').classList.toggle('hidden', !currentField().items.some(i => i.kind === 'goal'));
 }
 $('#fieldSel').onchange = () => { stop(true); fieldKey = $('#fieldSel').value; sim.setField(currentField()); renderFieldSelect(); persist(); msg(''); draw(); };
 
@@ -340,6 +393,7 @@ $('#speed').onchange = () => { speed = +$('#speed').value; };
 $('#matchT').checked = matchTimer; $('#matchT').onchange = () => { matchTimer = $('#matchT').checked; persist(); };
 $('#resetRun').checked = resetOnRun; $('#resetRun').onchange = () => { resetOnRun = $('#resetRun').checked; persist(); };
 $('#beam').onchange = draw;
+sim.colourRule = saved.colourRule !== false; $('#colRule').checked = sim.colourRule; $('#colRule').onchange = () => { sim.colourRule = $('#colRule').checked; saved.colourRule = sim.colourRule; persist(); };
 
 /* ---------- robot setup ---------- */
 function modal(html, wire) { const m = $('#modal'); m.innerHTML = `<div class="mcard">${html}</div>`; m.classList.remove('hidden'); m.onclick = e => { if (e.target === m) m.classList.add('hidden'); }; if (wire) wire(m); }
@@ -438,5 +492,5 @@ $('#robotName').textContent = robotCfg.name;
 renderFieldSelect(); renderScreen(); setRunUI(); resizeCanvas();
 requestAnimationFrame(loop);
 if (!saved.ws) setTimeout(() => $('#helpBtn').click(), 400);
-window.__iq = {sim, ws, run, stop, get running() { return running; }, setMode, FIELDS, set speed(v) { speed = v; }};
+window.__iq = {sim, ws, run, stop, loop, get running() { return running; }, setMode, FIELDS, set speed(v) { speed = v; }};
 })();

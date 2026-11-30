@@ -81,7 +81,7 @@ Sim.prototype.reset = function () {
   (this.cfg.motors || []).forEach(m => { this.motors[m.name] = {cfg: m, pos: 0, vel: 50, mode: 'idle', dir: 1, target: 0, waiters: [], lastEject: 0}; });
   this.items = JSON.parse(JSON.stringify(this.field.items)).map((it, i) => Object.assign(it, {id: i}));
   this.items.forEach(it => { if (it.kind === 'target') it.hit = false; });
-  this.screen = {rows: [''], row: 0};
+  this.screen = {rows: [''], row: 0}; this.events = [];
   this.trail = [[this.r.x, this.r.y]];
   this.manual = null;
   this.emit();
@@ -92,10 +92,13 @@ Sim.prototype.heading = function () { // what the inertial sensor reports (0..36
   let h = (this.r.rot + this.r.headingSet) % 360; if (h < 0) h += 360; return h;
 };
 Sim.prototype.robotPoly = function (x, y, a) { return rectPoly(x == null ? this.r.x : x, y == null ? this.r.y : y, this.cfg.length, this.cfg.width, a == null ? this.r.a : a); };
-Sim.prototype.solids = function () { return this.items.filter(i => i.kind === 'wall'); };
+Sim.prototype.solids = function () { return this.items.filter(i => i.kind === 'wall' || (i.kind === 'goal' && i.solid)); };
+Sim.prototype.posts = function () { return this.items.filter(i => i.kind === 'post'); };
+Sim.prototype.armHeight = function () { let h = 0; for (const n in this.motors) if (this.motors[n].cfg.type === 'arm') h = Math.max(h, this.motors[n].pos); return h; };
 Sim.prototype.blocked = function (P) {
   for (const [x, y] of P) if (x < 0 || y < 0 || x > FW || y > FH) return true;
   for (const w of this.solids()) if (polysOverlap(P, boxPoly(w))) return true;
+  for (const p of this.posts()) if (circleOutOfPoly(p.x, p.y, p.r, P)) return true;
   return false;
 };
 
@@ -150,13 +153,14 @@ Sim.prototype.step = function (dt) {
   // ---- game pieces
   const RP = this.robotPoly();
   for (const it of this.items) {
-    if (it.kind !== 'piece' || it.held) continue;
+    if (it.kind !== 'piece' || it.held || it.scored) continue;
     const push = circleOutOfPoly(it.x, it.y, it.r, RP);
     if (push) { it.x += push[0]; it.y += push[1]; }
     for (const w of this.solids()) { const p = circleOutOfPoly(it.x, it.y, it.r, boxPoly(w)); if (p) { it.x += p[0]; it.y += p[1]; } }
+    for (const q of this.posts()) { const dx = it.x - q.x, dy = it.y - q.y, dd = Math.hypot(dx, dy) || 1, o = q.r + it.r - dd; if (o > 0) { it.x += dx / dd * o; it.y += dy / dd * o; } }
     it.x = Math.max(it.r, Math.min(FW - it.r, it.x)); it.y = Math.max(it.r, Math.min(FH - it.r, it.y));
   }
-  const ps = this.items.filter(i => i.kind === 'piece' && !i.held);
+  const ps = this.items.filter(i => i.kind === 'piece' && !i.held && !i.scored);
   for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
     const a = ps[i], b = ps[j], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy), o = a.r + b.r - dd;
     if (o > 0 && dd > 0) { const ux = dx / dd, uy = dy / dd; a.x -= ux * o / 2; a.y -= uy * o / 2; b.x += ux * o / 2; b.y += uy * o / 2; }
@@ -176,8 +180,8 @@ Sim.prototype.inFront = function (it, reach) {
   return along > this.cfg.length / 2 - it.r && along < this.cfg.length / 2 + it.r + reach && Math.abs(across) < this.cfg.width / 2;
 };
 Sim.prototype.grab = function (cap, intake) {
-  const r = this.r; if (r.held.length >= cap) return;
-  const cand = this.items.filter(i => i.kind === 'piece' && !i.held && this.inFront(i, intake ? 25 : 60)).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y));
+  const r = this.r; if (this.field.carry) cap = Math.min(cap, this.field.carry); if (r.held.length >= cap) return;
+  const cand = this.items.filter(i => i.kind === 'piece' && !i.held && !i.scored && this.inFront(i, intake ? 25 : 60)).sort((a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y));
   for (const it of cand) { if (r.held.length >= cap) break; it.held = true; r.held.push(it); }
 };
 Sim.prototype.release = function (n) {
@@ -185,7 +189,36 @@ Sim.prototype.release = function (n) {
   for (let k = 0; k < n && r.held.length; k++) {
     const it = r.held.shift(); it.held = false;
     const off = this.cfg.length / 2 + it.r + 6; it.x = r.x + Math.cos(r.a) * off; it.y = r.y + Math.sin(r.a) * off;
+    this.tryScore(it);
   }
+};
+
+/* ---------- raised goals: a released piece scores if the arm is high enough ---------- */
+Sim.LEVEL_PTS = [1, 3, 6, 12, 16];
+Sim.prototype.colourOk = function (piece, goal) { return !this.colourRule || goal.color === 'any' || piece.color === 'yellow' || piece.color === goal.color; };
+Sim.prototype.tryScore = function (it) {
+  const goals = this.items.filter(g => g.kind === 'goal' && g.level >= 1); if (!goals.length) return;
+  const inside = g => g.shape === 'circle' ? Math.hypot(it.x - g.x, it.y - g.y) < g.r + 30 : it.x > g.x - 20 && it.x < g.x + g.w + 20 && it.y > g.y - 20 && it.y < g.y + g.h + 20;
+  const arm = this.armHeight(), here = goals.filter(inside);
+  if (!here.length) return;
+  const ok = here.filter(g => arm >= g.arm).sort((a, b) => b.level - a.level)[0];
+  if (!ok) { // too low: the bag hits the side of the goal and drops in front of it
+    const r = this.r; it.x = r.x + Math.cos(r.a) * (this.cfg.length / 2 + it.r + 2); it.y = r.y + Math.sin(r.a) * (this.cfg.length / 2 + it.r + 2);
+    this.events.push({t: this.t, text: 'Arm too low! The bag bounced off the goal.', bad: true}); return; }
+  it.scored = {level: ok.level, goal: ok.id};
+  if (!this.colourOk(it, ok)) this.events.push({t: this.t, text: `A ${it.color} bag in a ${ok.color} goal doesn't count.`, bad: true});
+  else this.events.push({t: this.t, text: `Scored in L${ok.level}! +${Sim.LEVEL_PTS[ok.level]}`});
+};
+Sim.prototype.points = function () {
+  const out = {total: 0, byLevel: [0, 0, 0, 0, 0]};
+  const floors = this.items.filter(g => g.kind === 'goal' && g.level === 0);
+  for (const p of this.items) {
+    if (p.kind !== 'piece' || p.held) continue;
+    if (p.scored) { const g = this.items.find(i => i.id === p.scored.goal); if (g && this.colourOk(p, g)) { out.byLevel[g.level]++; out.total += Sim.LEVEL_PTS[g.level]; } continue; }
+    const f = floors.find(g => p.x > g.x && p.x < g.x + g.w && p.y > g.y && p.y < g.y + g.h && this.colourOk(p, g));
+    if (f) { out.byLevel[0]++; out.total += 1; }
+  }
+  return out;
 };
 
 /* ---------- waiting on things ---------- */
@@ -201,7 +234,8 @@ Sim.prototype.ray = function (maxD) {
   const segs = [[0, 0, FW, 0], [FW, 0, FW, FH], [FW, FH, 0, FH], [0, FH, 0, 0]];
   this.solids().forEach(w => { const P = boxPoly(w); for (let i = 0; i < 4; i++) segs.push([...P[i], ...P[(i + 1) % 4]]); });
   for (const sg of segs) { const t = raySeg(ox, oy, c, s, ...sg); if (t != null && t < best) { best = t; what = {kind: 'wall'}; } }
-  for (const it of this.items) if (it.kind === 'piece' && !it.held) { const t = rayCircle(ox, oy, c, s, it.x, it.y, it.r); if (t != null && t < best) { best = t; what = it; } }
+  for (const it of this.items) if (it.kind === 'piece' && !it.held && !it.scored) { const t = rayCircle(ox, oy, c, s, it.x, it.y, it.r); if (t != null && t < best) { best = t; what = it; } }
+  for (const q of this.posts()) { const t = rayCircle(ox, oy, c, s, q.x, q.y, q.r); if (t != null && t < best) { best = t; what = {kind: 'wall'}; } }
   return {d: best, what, ox, oy};
 };
 Sim.prototype.sensor = function (name) { return (this.cfg.sensors || []).find(s => s.name === name); };
@@ -297,8 +331,9 @@ Sim.prototype.stopAll = function (api) {
 Sim.prototype.score = function () {
   const tg = this.items.filter(i => i.kind === 'target'), zones = this.items.filter(i => i.kind === 'zone');
   let inZone = 0;
-  this.items.filter(i => i.kind === 'piece' && !i.held).forEach(p => { if (zones.some(z => p.x > z.x && p.x < z.x + z.w && p.y > z.y && p.y < z.y + z.h && (!z.color || z.color === 'any' || z.color === p.color))) inZone++; });
-  return {targets: tg.filter(t => t.hit).length, targetTotal: tg.length, inZone, pieces: this.items.filter(i => i.kind === 'piece').length, hasZones: zones.length > 0, hits: this.r.hits};
+  this.items.filter(i => i.kind === 'piece' && !i.held && !i.scored).forEach(p => { if (zones.some(z => p.x > z.x && p.x < z.x + z.w && p.y > z.y && p.y < z.y + z.h && (!z.color || z.color === 'any' || z.color === p.color))) inZone++; });
+  const pts = this.items.some(i => i.kind === 'goal') ? this.points() : null;
+  return {pts, targets: tg.filter(t => t.hit).length, targetTotal: tg.length, inZone, pieces: this.items.filter(i => i.kind === 'piece').length, hasZones: zones.length > 0, hits: this.r.hits};
 };
 
 window.IQSIM = {Sim, ROBOTS, FW, FH, TILE, RAD, StopSignal, rectPoly, boxPoly};
