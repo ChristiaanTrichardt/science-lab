@@ -39,7 +39,9 @@ window.CATEGORIES = [
   { id: "earth-space",   name: "Earth & Space", emoji: "🪐", color: "#60a5fa",
     blurb: "Our planet, the solar system and the universe beyond." },
   { id: "skills",        name: "Science Skills", emoji: "🔬", color: "#22d3ee",
-    blurb: "Investigations, data, graphing and working like a scientist." }
+    blurb: "Investigations, data, graphing and working like a scientist." },
+  { id: "class-games",   name: "Class Games",   emoji: "🎲", color: "#fb7185",
+    blurb: "Whole-class games for revision, vocab and fun." }
 ];
 
 /* ---------------------------------------------------------------------
@@ -58,6 +60,12 @@ window.CATEGORIES = [
    - emoji:       optional icon for the card
    --------------------------------------------------------------------- */
 window.RESOURCES = [
+  /* ---------- Class Games ---------- */
+  {id:"imposter", title:"Imposter", subtitle:"Pass-the-device word game", category:"class-games", type:"interactive", years:"All years",
+    description:"Everyone gets the same secret word except the imposter! Add your class, choose how many imposters, pick science word packs or upload your own lists, then pass the device around. Includes a clue order, discussion timer and scoreboard.",
+    path:"resources/imposter/index.html", thumb:"resources/imposter/thumb.svg", emoji:"🕵️", added:"2026-11-30",
+    tags:["game","vocabulary","revision","imposter","party game","whole class","word game"]},
+
   /* ---------- Physics ---------- */
   {id:"sun-breeze-house", title:"Sun & Breeze House", subtitle:"Heat transfer & energy-efficient design", category:"physics", type:"interactive", years:"Year 8–10",
     description:"Design an energy-efficient house in Perth, Canberra or Hobart. Paint rooms, place windows, plant trees and pick insulation, glazing, solar and more. Then see it in 3D with the real sun's path, simulated hour by hour through conduction, convection and radiation. Download a floor plan, 3D image, stats card or poster.",
