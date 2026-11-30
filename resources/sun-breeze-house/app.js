@@ -46,7 +46,9 @@ function sanitize(d) {
   for (const k in out.cells) if (!O.rooms[out.cells[k]]) delete out.cells[k];
   for (const k in out.yard) if (!O.yard[out.yard[k]]) delete out.yard[k];
   for (const k in out.win) if (!O.win[out.win[k]]) delete out.win[k];
-  if (!E.CLIMATES[out.climate]) out.climate = 'perth';
+  if (out.loc && !(isFinite(out.loc.lat) && isFinite(out.loc.lon) && E.STATIONS[out.loc.station])) out.loc = null;
+  if (out.climate === 'custom' && !out.loc) out.climate = 'perth';
+  if (out.climate !== 'custom' && !E.CLIMATES[out.climate]) out.climate = 'perth';
   const dflt = E.DEFAULT();
   [['wall', O.wall], ['floor', O.floor], ['glazing', O.glazing], ['frame', O.frame], ['cover', O.cover], ['seal', O.seal], ['heat', O.heat], ['cool', O.cool], ['hw', O.hw], ['lights', O.lights], ['appl', O.appl], ['dry', O.dry]]
     .forEach(([k, set]) => { if (!set[out[k]]) out[k] = dflt[k]; });
@@ -68,9 +70,12 @@ function changed(skipPlan) {
 
 /* ---------- header ---------- */
 function renderClim() {
-  $('#climSeg').innerHTML = Object.entries(E.CLIMATES).map(([k, c]) => `<button data-c="${k}" class="${D.climate === k ? 'on' : ''}">${c.icon} ${c.name}</button>`).join('');
-  $$('#climSeg button').forEach(b => b.onclick = () => { if (D.climate === b.dataset.c) return; snapshot(); D.climate = b.dataset.c; renderClim(); renderPanel(); changed();
-    const C = E.CLIMATES[D.climate]; say(`${C.icon} <b>${C.name}</b>: ${esc(C.tag)}.`); });
+  $('#climSeg').innerHTML = Object.entries(E.CLIMATES).map(([k, c]) => `<button data-c="${k}" class="${D.climate === k ? 'on' : ''}">${c.icon} ${c.name}</button>`).join('') +
+    (D.loc ? `<button data-c="custom" class="${D.climate === 'custom' ? 'on' : ''}" title="Your real block, near ${esc(E.STATIONS[D.loc.station].name)}">📍 My block</button>` : '') +
+    `<button data-loc="1" title="Use a real location from Google Maps">${D.loc ? '✏️' : '📍 Real location…'}</button>`;
+  $$('#climSeg button[data-c]').forEach(b => b.onclick = () => { if (D.climate === b.dataset.c) return; snapshot(); D.climate = b.dataset.c; renderClim(); renderPanel(); changed();
+    const C = E.clim(D); say(C.custom ? `📍 <b>Your block</b>: ${Math.abs(C.lat).toFixed(2)}°S, climate data from ${esc(C.near)}.` : `${C.icon} <b>${C.name}</b>: ${esc(C.tag)}.`); });
+  $('#climSeg button[data-loc]').onclick = () => locationModal();
 }
 function updRot() { $('#rotLabel').textContent = 'Up = ' + DIRS[Math.round(D.rot / 45) % 8]; }
 $('#rotL').onclick = () => { snapshot(); D.rot = (D.rot + 315) % 360; changed(); renderPanel(); };
@@ -137,7 +142,7 @@ function toggle(field, title, small) { return `<label class="toggle"><input type
 function grp(icon, title, tags, why, body) { return `<div class="grp"><h3>${icon} ${title} ${tags.map(tag).join(' ')}</h3>${why ? `<p class="why">${why}</p>` : ''}${body}</div>`; }
 
 function eaveSVG() {
-  const C = E.CLIMATES[D.climate], s = E.sunVec(C.lat, 355, 12), w = E.sunVec(C.lat, 172, 12);
+  const C = E.clim(D), s = E.sunVec(C.lat, 355, 12), w = E.sunVec(C.lat, 172, 12);
   const altS = Math.atan2(s.U, Math.abs(s.N)) , altW = Math.atan2(w.U, Math.abs(w.N));
   const k = 52, wallX = 200, top = 30, floorY = top + 2.7 * k, head = top + .6 * k, sill = head + 1.5 * k, eave = D.eaves * k;
   const ray = (alt, col, lab, toY) => { // ray passing the eave tip
@@ -162,7 +167,7 @@ function eaveSVG() {
 
 function renderPanel() {
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-  const C = E.CLIMATES[D.climate];
+  const C = E.clim(D);
   let h = '';
   if (tab === 'build') {
     h += grp('🧱', 'Walls', ['cd'], 'Heat <b>conducts</b> through walls from the hot side to the cold side. Insulation is full of trapped air, which is a poor conductor.', choices('wall', O.wall, '/m²') +
@@ -177,7 +182,7 @@ function renderPanel() {
     h += grp('💨', 'Air-tightness', ['cv'], 'Air sneaking through gaps carries heat with it. That\'s <b>convection</b>. A leaky house can swap ALL its air every hour!', choices('seal', O.seal));
   }
   if (tab === 'nature') {
-    h += `<div class="climblurb"><span style="font-size:1.4rem">${C.icon}</span><span><b>Designing for ${C.name}.</b> ${esc(C.blurb)}</span></div><div style="height:14px"></div>`;
+    h += `<div class="climblurb"><span style="font-size:1.4rem">${C.icon}</span><span><b>Designing for ${C.custom ? `your block (${Math.abs(C.lat).toFixed(2)}°S, weather from ${esc(C.near)}, ${C.nearKm} km away)` : C.name}.</b> ${esc(C.blurb)}</span></div><div style="height:14px"></div>`;
     h += grp('🧭', 'Orientation', ['rd'], 'In Australia the sun travels across the <b>northern</b> sky. Turn your block so your living areas and biggest windows face north.',
       `<div class="chips"><button class="btn sm" data-rot="-45">⟲ Turn</button><span class="chip on" style="pointer-events:none">Top of plan faces ${DIRS[Math.round(D.rot / 45) % 8]}</span><button class="btn sm" data-rot="45">⟳ Turn</button></div>`);
     h += grp('☂️', 'Eaves (roof overhang)', ['rd'], 'Eaves are the clever part: the high summer sun hits the eave, but the low winter sun slides underneath into the house.',
@@ -187,7 +192,7 @@ function renderPanel() {
     h += grp('🪟', 'Window coverings', ['cd', 'rd'], 'Curtains trap a layer of still air against the glass on winter nights. Blinds block sunlight on hot days.', choices('cover', O.cover, ' each') +
       '<div style="height:8px"></div>' + toggle('extShade', '🌇 External blinds on east and west windows ($600 each)', 'Low morning and afternoon sun gets under eaves. Blinds OUTSIDE the glass stop the heat before it gets in. Inside blinds only stop part of it.'));
     h += grp('🌬️', 'Living with nature (habits)', ['cv'], 'How people use a house matters as much as how it\'s built!',
-      toggle('openWin', 'Open windows when it\'s cooler outside', `Let cool night air and breezes flush the heat out. ${C.seaBreeze ? 'In Perth the afternoon sea breeze arrives from the south-west!' : ''}`) +
+      toggle('openWin', 'Open windows when it\'s cooler outside', `Let cool night air and breezes flush the heat out. ${C.breezeName ? 'Catch ' + C.breezeName + '!' : ''}`) +
       toggle('curtains', 'Close curtains on cold nights', 'Traps warmth inside, like putting on a jumper.') +
       toggle('blinds', 'Close blinds when it\'s hot', 'Stops sunshine heating the room.'));
   }
@@ -241,7 +246,7 @@ function renderResults() {
   $('#qStars').textContent = a.stars; $('#qEnergy').textContent = fmt(a.total) + ' kWh'; $('#qBill').textContent = money(a.bill); $('#qComfort').textContent = Math.round(a.comfortFree * 100) + '%';
   const extra = a.cost.total - E.costs(E.basic(D), a.G).total, save = BASE.bill - a.bill, pay = save > 20 ? extra / save : null;
   const treesEq = Math.max(0, Math.round(a.co2 / 25));
-  $('#resSub').textContent = `${C.icon} ${C.name} · ${fmt(a.G.area)} m² heated and cooled area · ${a.G.nCells} rooms-squares${a.G.garage ? ' + garage' : ''}`;
+  $('#resSub').textContent = `${C.icon} ${C.custom ? 'Your block near ' + C.near + ' (' + Math.abs(C.lat).toFixed(2) + '°S)' : C.name} · ${fmt(a.G.area)} m² heated and cooled area · ${a.G.nCells} grid squares of rooms${a.G.garage ? ' + garage' : ''}`;
   $('#kpis').innerHTML = `
     <div class="card kpi stars"><div class="lab">Energy star rating</div><div class="val">${a.stars} ★ <small style="font-size:1rem">${starWord(a.stars)}</small></div><div class="starrow">${starStr(a.stars)}</div><div class="sub">The house needs ${fmt(a.load)} MJ of heating + cooling per m² per year. Less is better.</div></div>
     <div class="card kpi"><div class="lab">⚡ Energy used / year</div><div class="val">${fmt(a.total)} <small style="font-size:1rem">kWh</small></div><div class="sub">${a.gen > 0 ? `☀️ Solar makes ${fmt(a.gen)} kWh. Net: <b>${a.net <= 0 ? 'NET ZERO! 🎉' : fmt(a.net) + ' kWh'}</b>` : 'No solar panels yet.'}</div></div>
@@ -358,7 +363,7 @@ function header(ctx, W, h) {
   const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#2f6b3f'); g.addColorStop(1, '#4f9a5d'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h);
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `800 ${h * .36}px Fraunces, Georgia, serif`; ctx.fillText('🌿 ' + ($('#houseIn').value.trim() || 'My Sun & Breeze House'), h * .3, h * .5);
   ctx.font = `600 ${h * .2}px Outfit, sans-serif`; ctx.fillStyle = '#e2f2dc';
-  const C = E.CLIMATES[D.climate]; ctx.fillText(`${$('#nameIn').value.trim() ? 'Designed by ' + $('#nameIn').value.trim() + ' · ' : ''}${C.name} · ${A ? A.G.area + ' m² · ' + A.stars + ' stars' : ''} · ${new Date().toLocaleDateString('en-AU')}`, h * .3, h * .82);
+  const C = E.clim(D); ctx.fillText(`${$('#nameIn').value.trim() ? 'Designed by ' + $('#nameIn').value.trim() + ' · ' : ''}${C.name} · ${A ? A.G.area + ' m² · ' + A.stars + ' stars' : ''} · ${new Date().toLocaleDateString('en-AU')}`, h * .3, h * .82);
 }
 function planCanvas(W) {
   const img = PLAN.image(D, W), hh = Math.round(W * .09), cv = document.createElement('canvas'); cv.width = W; cv.height = img.height + hh + Math.round(W * .05);
@@ -375,7 +380,7 @@ function threeCanvas(W, H) {
   if (dirty3d && A) { H3D.build(D, A); dirty3d = false; }
   const shot = H3D.snapshot(W, H); if (!shot) return null;
   const c = shot.getContext('2d'); c.fillStyle = 'rgba(255,253,248,.88)'; c.fillRect(0, H - H * .08, W, H * .08);
-  c.fillStyle = '#2b2a24'; c.font = `700 ${H * .034}px Outfit`; c.textAlign = 'left'; c.fillText(`${titleText()} · ${E.CLIMATES[D.climate].name} · ${H3D.info(D).replace(/^\S+\s/, '')}`, W * .02, H - H * .028);
+  c.fillStyle = '#2b2a24'; c.font = `700 ${H * .034}px Outfit`; c.textAlign = 'left'; c.fillText(`${titleText()} · ${E.clim(D).name} · ${H3D.info(D).replace(/^\S+\s/, '')}`, W * .02, H - H * .028);
   return shot;
 }
 function statsCanvas(W) {
@@ -441,6 +446,68 @@ $('#fileIn').onchange = async () => {
 function saveNames() { try { localStorage.setItem(KEY + '-names', JSON.stringify({n: $('#nameIn').value, h: $('#houseIn').value})); } catch (e) {} }
 $('#nameIn').oninput = saveNames; $('#houseIn').oninput = saveNames;
 
+/* ---------- real location from Google Maps ---------- */
+function locationModal(fresh) {
+  const m = $('#modal');
+  let cur = D.loc ? {lat: D.loc.lat, lon: D.loc.lon} : null, err = '', val = D.loc ? `${D.loc.lat}, ${D.loc.lon}` : '', facing = (D.rot + 180) % 360, busy = false;
+  const DIR8 = [['NW', 315], ['N', 0], ['NE', 45], ['W', 270], null, ['E', 90], ['SW', 225], ['S', 180], ['SE', 135]];
+  const find = () => { const r = E.parseLocation(val); if (r.err) { err = r.err; cur = null; } else { err = ''; cur = r; } draw(); };
+  const draw = () => {
+    let res = '';
+    if (cur) {
+      const st = E.nearest(cur.lat, cur.lon), S = E.STATIONS[st.key];
+      const alt = doy => Math.round(Math.asin(E.sunVec(cur.lat, doy, 12).U) * 180 / Math.PI);
+      res = `<div class="locgrid">
+        <div><iframe class="satmap" src="https://maps.google.com/maps?q=${cur.lat},${cur.lon}&t=k&z=19&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Satellite view of the block"></iframe>
+          <small style="color:var(--ink2);font-weight:600">🛰️ Satellite view. <b>North is at the top.</b> The pin marks your spot.</small></div>
+        <div>
+          <div class="locfacts"><b>📍 ${Math.abs(cur.lat).toFixed(4)}°S, ${cur.lon.toFixed(4)}°E</b>
+            <span>🌡️ Climate from <b>${esc(S.name)}</b> weather station, ${Math.round(st.km)} km away. ${S.icon} ${esc(S.tag)}.</span>
+            ${st.km > 250 ? `<span style="color:var(--terra)">⚠️ That's a long way from the nearest weather station in this game, so the real temperatures may differ.</span>` : ''}
+            <span>☀️ Here the midday sun is <b>${alt(355)}°</b> high in midsummer and only <b>${alt(172)}°</b> in midwinter.</span></div>
+          <h3 style="font-size:1rem;margin:12px 0 2px">Which way does the STREET side of the block face?</h3>
+          <p class="why" style="margin:0 0 8px">Look at the photo: north is up. The street goes at the bottom of your floor plan, so this turns your plan to match the real block.</p>
+          <div class="dirs">${DIR8.map(d => d ? `<button class="chip${facing === d[1] ? ' on' : ''}" data-face="${d[1]}">${d[0]}</button>` : '<span class="dc">🏠</span>').join('')}</div>
+        </div></div>`;
+    }
+    m.innerHTML = `<div class="mcard"><h2>📍 Build on a real block</h2>
+      <p style="margin-top:6px">Use an exact location, like your own home, so the sun's path, shadows and climate match a real place.</p>
+      <ol class="steps"><li>Open <a href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps ↗</a> and find the block.</li>
+        <li><b>Right-click</b> (or long-press on a phone or tablet) exactly on the house.</li>
+        <li>Click the <b>numbers</b> at the top of the menu (like <code>-31.9523, 115.8613</code>) to copy them.</li>
+        <li>Paste them below. A full Google Maps web link works too.</li></ol>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="txt" id="locIn" style="flex:1 1 260px" placeholder="-31.9523, 115.8613  or a Google Maps link" value="${esc(val)}">
+        <button class="btn go" id="locFind">🔎 Find</button><button class="btn" id="locGPS">${busy ? '⏳ Finding…' : '📡 Where am I?'}</button></div>
+      ${err ? `<div class="msgbad">${esc(err)}</div>` : ''}${res}
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px">
+        ${D.loc && !fresh ? '<button class="btn" data-x="remove">Remove location</button>' : ''}<button class="btn" data-x="cancel">${fresh ? 'Skip: use Perth' : 'Cancel'}</button>
+        ${cur ? '<button class="btn go" data-x="use" style="padding:11px 20px">Build here ▸</button>' : ''}</div></div>`;
+    const inp = m.querySelector('#locIn');
+    inp.oninput = () => { val = inp.value; }; inp.onkeydown = e => { if (e.key === 'Enter') find(); };
+    inp.onpaste = () => setTimeout(() => { val = inp.value; find(); }, 0);
+    m.querySelector('#locFind').onclick = () => { val = inp.value; find(); };
+    m.querySelector('#locGPS').onclick = () => {
+      if (!navigator.geolocation) { err = 'This browser can\'t share its location. Paste coordinates instead.'; return draw(); }
+      busy = true; draw();
+      navigator.geolocation.getCurrentPosition(p => { busy = false; val = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`; find(); },
+        () => { busy = false; err = 'Location access was blocked. Try opening the game in its own tab (the "New tab" button at the top), or paste coordinates from Google Maps.'; draw(); }, {enableHighAccuracy: true, timeout: 12000});
+    };
+    m.querySelectorAll('[data-face]').forEach(b => b.onclick = () => { facing = +b.dataset.face; draw(); });
+    m.querySelector('[data-x=cancel]').onclick = () => { m.classList.add('hidden'); };
+    const rm = m.querySelector('[data-x=remove]'); if (rm) rm.onclick = () => { snapshot(); D.loc = null; if (D.climate === 'custom') D.climate = 'perth'; m.classList.add('hidden'); loaded(); say('Location removed.'); };
+    const use = m.querySelector('[data-x=use]');
+    if (use) use.onclick = () => {
+      snapshot(); const st = E.nearest(cur.lat, cur.lon);
+      D.loc = {lat: cur.lat, lon: cur.lon, station: st.key}; D.climate = 'custom'; D.rot = (facing + 180) % 360;
+      if (fresh) D.eaves = E.bestEave(E.clim(D));
+      m.classList.add('hidden'); loaded();
+      say(`📍 Building on your block! Sun angles for ${Math.abs(cur.lat).toFixed(2)}°S, climate from ${esc(st.name)}. North on your plan now matches the real block.`);
+    };
+  };
+  draw(); m.classList.remove('hidden');
+  if (!cur) setTimeout(() => { const i = m.querySelector('#locIn'); if (i) i.focus(); }, 50);
+}
+
 /* ---------- welcome ---------- */
 function welcome() {
   let cl = D.climate || 'perth', tp = 'starter';
@@ -449,13 +516,15 @@ function welcome() {
     m.innerHTML = `<div class="mcard"><h2>🌿 Design a house that works with nature</h2>
       <p>The best houses stay comfortable using the <b>sun, shade, breezes and plants</b>, needing very little heating or cooling. Your job is to design one! Every choice changes how heat moves by <span class="ht cd">conduction</span> <span class="ht cv">convection</span> and <span class="ht rd">radiation</span>.</p>
       <h3 style="margin-top:16px">1. Where will you build?</h3>
-      <div class="pick">${Object.entries(E.CLIMATES).map(([k, c]) => `<button class="pickc${cl === k ? ' on' : ''}" data-c="${k}"><span class="e">${c.icon}</span><b>${c.name}</b><small>${esc(c.tag)}. Winter nights ${Math.min(...c.tmin)}°C, summer days ${Math.max(...c.tmax)}°C.</small></button>`).join('')}</div>
+      <div class="pick">${Object.entries(E.CLIMATES).map(([k, c]) => `<button class="pickc${cl === k ? ' on' : ''}" data-c="${k}"><span class="e">${c.icon}</span><b>${c.name}</b><small>${esc(c.tag)}. Winter nights ${Math.min(...c.tmin)}°C, summer days ${Math.max(...c.tmax)}°C.</small></button>`).join('')}
+        <button class="pickc${cl === 'custom' ? ' on' : ''}" data-c="custom"><span class="e">📍</span><b>A real block</b><small>Paste a location from Google Maps, like your own home. The sun and climate will match that exact spot.</small></button></div>
       <h3>2. Start with…</h3>
       <div class="pick">${Object.entries(TEMPLATES).map(([k, t]) => `<button class="pickc${tp === k ? ' on' : ''}" data-t="${k}"><span class="e">${t.icon}</span><b>${t.label}</b><small>${esc(t.desc)}</small></button>`).join('')}</div>
       <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">${hasSaved ? '<button class="btn" data-x="close">Back to my house</button>' : ''}<button class="btn go" data-x="go" style="font-size:1.05rem;padding:12px 22px">Start designing ▸</button></div></div>`;
     m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { cl = b.dataset.c; draw(); });
     m.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tp = b.dataset.t; draw(); });
-    m.querySelector('[data-x=go]').onclick = () => { snapshot(); D = sanitize(TEMPLATES[tp].make(cl)); m.classList.add('hidden'); loaded(); if (tp === 'blank') { tool = {kind: 'room', v: 'living'}; renderTools(); say('🖌️ Pick a room type and drag on the block to paint rooms.'); } };
+    m.querySelector('[data-x=go]').onclick = () => { snapshot(); D = sanitize(TEMPLATES[tp].make(cl === 'custom' ? 'perth' : cl)); m.classList.add('hidden'); loaded();
+      if (cl === 'custom') { locationModal(true); return; } if (tp === 'blank') { tool = {kind: 'room', v: 'living'}; renderTools(); say('🖌️ Pick a room type and drag on the block to paint rooms.'); } };
     const cb = m.querySelector('[data-x=close]'); if (cb) cb.onclick = () => m.classList.add('hidden');
   };
   draw(); m.classList.remove('hidden');

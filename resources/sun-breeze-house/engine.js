@@ -47,7 +47,79 @@ const CLIMATES = {
     blurb: 'Hobart needs heating for most of the year and almost never needs cooling. The winter sun is very low, so large north windows, great insulation and airtightness matter most.'
   }
 };
-for (const k in CLIMATES) { const c = CLIMATES[k]; c.ground = c.tmax.reduce((a, b, i) => a + (b + c.tmin[i]) / 2, 0) / 12; }
+CLIMATES.perth.breeze = [190, 300]; CLIMATES.perth.breezeName = 'the afternoon sea breeze (the "Fremantle Doctor") from the south-west';
+
+/* ---------- more Australian weather stations (for real block locations) ---------- */
+// [lat, lon, state, tmax x12, tmin x12, sunshine (summer, winter), sea breeze direction]
+const ST = {
+  geraldton: ['Geraldton', -28.8, 114.7, 'WA', [32.6, 33.3, 31.2, 28.3, 24.8, 21.7, 20.4, 20.9, 22.4, 24.6, 27.6, 30.3], [18.6, 19.4, 17.8, 15.0, 12.3, 10.2, 9.0, 8.9, 9.8, 11.4, 14.2, 16.6], [.88, .66], [180, 260]],
+  busselton: ['Busselton', -33.65, 115.35, 'WA', [28.6, 28.8, 27.0, 24.0, 20.8, 18.2, 17.3, 17.7, 18.8, 20.9, 23.8, 26.5], [14.6, 15.0, 13.6, 11.4, 9.6, 8.0, 7.3, 7.4, 8.2, 9.6, 11.5, 13.4], [.84, .5], [200, 300]],
+  albany: ['Albany', -35.02, 117.88, 'WA', [25.0, 25.3, 24.1, 21.9, 19.4, 17.2, 16.2, 16.6, 17.6, 19.2, 21.4, 23.4], [14.2, 14.9, 13.9, 12.0, 10.2, 8.4, 7.6, 7.6, 8.2, 9.4, 11.3, 12.9], [.7, .45], [100, 200]],
+  kalgoorlie: ['Kalgoorlie', -30.75, 121.47, 'WA', [33.6, 32.1, 29.6, 25.3, 20.6, 17.5, 16.6, 18.6, 22.4, 26.1, 29.2, 32.2], [18.3, 17.9, 15.7, 11.8, 7.8, 5.3, 4.4, 5.1, 7.6, 10.6, 14.0, 16.6], [.85, .7], null],
+  hedland: ['Port Hedland', -20.37, 118.62, 'WA', [36.4, 35.8, 36.6, 35.1, 30.4, 27.2, 26.9, 28.8, 31.8, 34.2, 35.6, 36.6], [25.6, 25.6, 24.8, 21.6, 17.1, 13.9, 12.2, 13.1, 15.5, 18.6, 21.4, 24.1], [.8, .85], [300, 360]],
+  broome: ['Broome', -17.95, 122.24, 'WA', [33.3, 33.1, 33.8, 34.0, 31.4, 28.9, 28.8, 30.3, 31.6, 32.4, 33.3, 33.7], [26.3, 26.0, 25.5, 22.6, 18.2, 15.2, 13.7, 15.0, 18.6, 22.5, 25.0, 26.4], [.7, .88], [240, 320]],
+  darwin: ['Darwin', -12.46, 130.84, 'NT', [31.8, 31.4, 31.9, 32.7, 32.0, 30.6, 30.5, 31.3, 32.5, 33.2, 33.2, 32.6], [24.8, 24.7, 24.5, 24.0, 22.1, 19.9, 19.3, 20.6, 23.0, 24.9, 25.3, 25.3], [.5, .9], [270, 350]],
+  alice: ['Alice Springs', -23.7, 133.88, 'NT', [36.4, 35.1, 32.7, 28.1, 23.0, 19.8, 19.7, 22.6, 27.2, 30.9, 33.5, 35.3], [21.5, 20.7, 17.5, 12.6, 8.2, 5.0, 4.0, 6.0, 10.3, 14.8, 17.9, 20.2], [.85, .85], null],
+  adelaide: ['Adelaide', -34.93, 138.6, 'SA', [29.4, 29.5, 26.4, 22.7, 19.0, 16.1, 15.3, 16.7, 19.1, 22.0, 25.3, 27.1], [17.2, 17.3, 15.3, 12.5, 10.3, 8.2, 7.5, 8.2, 9.8, 11.5, 14.0, 15.6], [.8, .5], [200, 290]],
+  melbourne: ['Melbourne', -37.81, 144.96, 'VIC', [26.4, 26.6, 24.2, 20.6, 17.1, 14.4, 13.6, 15.0, 17.2, 19.7, 22.3, 24.4], [14.6, 15.2, 13.5, 10.8, 8.6, 6.6, 5.9, 6.6, 7.9, 9.6, 11.6, 13.3], [.62, .4], [170, 240]],
+  sydney: ['Sydney', -33.87, 151.21, 'NSW', [26.0, 25.8, 24.8, 22.5, 19.8, 17.5, 17.0, 18.2, 20.3, 22.2, 23.7, 25.4], [19.0, 19.2, 17.8, 15.0, 12.0, 9.6, 8.4, 9.2, 11.4, 13.7, 15.9, 17.7], [.58, .6], [30, 120]],
+  brisbane: ['Brisbane', -27.47, 153.03, 'QLD', [30.2, 29.9, 28.9, 27.0, 24.3, 21.9, 21.6, 22.8, 25.0, 26.6, 28.2, 29.4], [21.5, 21.4, 20.0, 17.4, 14.1, 11.4, 9.8, 10.7, 13.3, 16.1, 18.7, 20.4], [.6, .72], [30, 120]],
+  cairns: ['Cairns', -16.92, 145.77, 'QLD', [31.6, 31.2, 30.5, 29.2, 27.5, 25.9, 25.7, 26.6, 28.1, 29.6, 30.9, 31.5], [23.6, 23.8, 23.1, 21.6, 19.7, 17.6, 16.6, 17.0, 18.3, 20.4, 22.1, 23.3], [.5, .65], [30, 120]],
+  launceston: ['Launceston', -41.43, 147.14, 'TAS', [24.4, 24.5, 22.2, 18.6, 15.3, 12.6, 12.3, 13.4, 15.6, 18.0, 20.5, 22.4], [10.9, 10.9, 9.0, 6.5, 4.2, 2.3, 1.9, 2.9, 4.4, 6.1, 7.9, 9.6], [.6, .4], null],
+  thredbo: ['Thredbo (alpine)', -36.5, 148.3, 'NSW', [21.0, 21.0, 18.0, 13.5, 9.5, 6.0, 4.5, 5.5, 8.5, 12.0, 15.5, 18.5], [7.5, 7.5, 5.5, 2.5, 0.0, -2.5, -3.5, -3.0, -1.5, 1.0, 3.5, 6.0], [.6, .45], null]
+};
+const STATE_CO2 = {WA: .5, NT: .54, SA: .25, VIC: .78, NSW: .64, ACT: .64, QLD: .71, TAS: .15};
+const STATE_FEED = {WA: .05, NT: .09, SA: .06, VIC: .04, NSW: .06, ACT: .06, QLD: .06, TAS: .09};
+function degreeDays(tmax, tmin) { let hdd = 0, cdd = 0; tmax.forEach((x, i) => { const m = (x + tmin[i]) / 2; hdd += Math.max(0, 18 - m) * DAYS[i]; cdd += Math.max(0, m - 22) * DAYS[i]; }); return {hdd, cdd}; }
+const STATIONS = {perth: CLIMATES.perth, canberra: CLIMATES.canberra, hobart: CLIMATES.hobart};
+CLIMATES.perth.lon = 115.86; CLIMATES.perth.state = 'WA'; CLIMATES.canberra.lon = 149.13; CLIMATES.canberra.state = 'ACT'; CLIMATES.hobart.lon = 147.33; CLIMATES.hobart.state = 'TAS';
+for (const k in ST) {
+  const [name, lat, lon, state, tmax, tmin, sun, breeze] = ST[k], dd = degreeDays(tmax, tmin);
+  const summerS = sun[0], winterS = sun[1], sunM = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(m => { const w = (Math.cos((m - 6) * Math.PI / 6) + 1) / 2; return +(summerS * (1 - w) + winterS * w).toFixed(2); });
+  const hotM = tmax.indexOf(Math.max(...tmax)), coldM = tmax.indexOf(Math.min(...tmax));
+  const type = dd.cdd > 900 ? 'tropical' : dd.hdd > 1500 ? 'cold' : (Math.max(...tmax) > 32 && Math.min(...tmin) < 6) ? 'arid' : 'temperate';
+  const info = {
+    tropical: ['🌴', 'Hot and humid all year', 'This is a TROPICAL climate: it is hot almost all year and never really cold. Shade every wall and window, raise the house to catch breezes, and use cross-ventilation and ceiling fans. Thermal mass can hold heat overnight here, so lightweight houses often work best.'],
+    cold: ['❄️', 'Cold winters, mild summers', 'This is a COLD climate. Heating is the big job: catch the low winter sun through north windows, store it in thermal mass, and trap it with thick insulation, double glazing and good draught sealing.'],
+    arid: ['🏜️', 'Hot dry days, cold desert nights', 'This is a DESERT climate: very hot days but cool nights, even in summer. Heavy thermal mass soaks up daytime heat and releases it at night, when you can open up and flush it out. Shade the east and west.'],
+    temperate: ['🌤️', 'Warm summers, cool winters', 'This is a TEMPERATE climate: you need to keep cool in summer AND warm in winter. North-facing windows with the right eaves, insulation, thermal mass and cross-ventilation all help.']
+  }[type];
+  STATIONS[k] = {name, lat, lon, state, tmax, tmin, sun: sunM, icon: info[0], tag: info[1], blurb: info[2], type,
+    heatwave: {max: Math.round(Math.max(...tmax) + 8), min: Math.round(Math.max(...tmin) + 5), m: hotM}, coldsnap: {max: Math.round(Math.min(...tmax) - 5), min: Math.round(Math.min(...tmin) - 5), m: coldM},
+    seaBreeze: !!breeze, breeze, breezeName: breeze ? 'the afternoon sea breeze' : null, elecCO2: STATE_CO2[state], feedIn: STATE_FEED[state],
+    solarHW: type === 'cold' ? .58 : type === 'temperate' ? .72 : .88, l7: Math.round(35 + .035 * dd.hdd + .1 * dd.cdd)};
+}
+for (const k in STATIONS) { const c = STATIONS[k]; c.key = k; c.ground = c.tmax.reduce((a, b, i) => a + (b + c.tmin[i]) / 2, 0) / 12; }
+const toRad = x => x * RAD;
+function distKm(a, b, c, d) { const p = toRad(c - a), q = toRad(d - b), h = Math.sin(p / 2) ** 2 + Math.cos(toRad(a)) * Math.cos(toRad(c)) * Math.sin(q / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); }
+function nearest(lat, lon) { let best = null; for (const k in STATIONS) { const s = STATIONS[k], d = distKm(lat, lon, s.lat, s.lon); if (!best || d < best.km) best = {key: k, km: d, name: s.name}; } return best; }
+/* the climate a design uses: a preset city, or the exact block location with data from the nearest station */
+const climCache = {};
+function clim(D) {
+  if (D.climate === 'custom' && D.loc && STATIONS[D.loc.station]) {
+    const k = `${D.loc.lat},${D.loc.lon},${D.loc.station}`;
+    if (!climCache[k]) { const s = STATIONS[D.loc.station]; climCache[k] = Object.assign({}, s, {lat: D.loc.lat, lon: D.loc.lon, name: 'Your block', near: s.name, nearKm: Math.round(distKm(D.loc.lat, D.loc.lon, s.lat, s.lon)), custom: true, icon: '📍'}); }
+    return climCache[k];
+  }
+  return CLIMATES[D.climate] || CLIMATES.perth;
+}
+/* read a location from a Google Maps link, pasted coordinates, or degrees-minutes-seconds */
+function parseLocation(text) {
+  const s = String(text || '').trim(); if (!s) return {err: 'Paste a Google Maps link or coordinates first.'};
+  if (/goo\.gl|maps\.app/i.test(s)) return {err: 'That\'s a short share link, which can\'t be read here. In Google Maps, right-click (or long-press) on your house and click the numbers at the top of the menu to copy the coordinates. Paste those instead.'};
+  const pats = [/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/, /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/, /[?&](?:q|query|ll|center|destination|daddr)=(-?\d+(?:\.\d+)?)(?:%2C|,)\s*(?:%20|\+)?(-?\d+(?:\.\d+)?)/i, /(?<![\d.])(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)/];
+  let lat = null, lon = null;
+  for (const p of pats) { const m = s.match(p); if (m) { lat = +m[1]; lon = +m[2]; break; } }
+  if (lat === null) { const m = s.match(/(\d+)°\s*(\d+)['′]\s*([\d.]+)["″]?\s*([NS])[\s,]+(\d+)°\s*(\d+)['′]\s*([\d.]+)["″]?\s*([EW])/i);
+    if (m) { lat = (+m[1] + m[2] / 60 + m[3] / 3600) * (/s/i.test(m[4]) ? -1 : 1); lon = (+m[5] + m[6] / 60 + m[7] / 3600) * (/w/i.test(m[8]) ? -1 : 1); } }
+  if (lat === null || !isFinite(lat) || !isFinite(lon)) return {err: 'Couldn\'t find coordinates in that. Try pasting numbers like -31.9523, 115.8613.'};
+  if (lat > 0 && lon < 0) { /* probably swapped or northern */ }
+  if (lat < -44.5 || lat > -9 || lon < 112 || lon > 154.5) {
+    if (lon >= -44.5 && lon <= -9 && lat >= 112 && lat <= 154.5) { const t = lat; lat = lon; lon = t; }
+    else return {err: `That location (${lat.toFixed(3)}, ${lon.toFixed(3)}) isn't in Australia. This game has Australian climate data only.`};
+  }
+  return {lat: +lat.toFixed(5), lon: +lon.toFixed(5)};
+}
 
 /* ---------- building options ---------- */
 const O = {
@@ -294,7 +366,8 @@ function simulate(D, G, T, Cl, opts) {
   const P = props(D, G), V = G.vol, cover = O.cover[D.cover];
   const heatSet = opts.heatSet, coolSet = opts.coolSet + (opts.fans ? 2 : 0);
   const hasWin = G.segs.some(g => g.win);
-  const breezeSegs = Cl.seaBreeze && G.segs.some(g => g.win && g.az >= 190 && g.az <= 300);
+  const bz = Cl.breeze, inB = az => bz[0] <= bz[1] ? az >= bz[0] && az <= bz[1] : az >= bz[0] || az <= bz[1];
+  const breezeSegs = !!bz && G.segs.some(g => g.win && inB(g.az));
   const months = opts.months || [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const out = {months: [], heat: 0, cool: 0, fanH: 0, comfy: 0, occ: 0};
   const dt = 600, SUB = 6;
@@ -373,7 +446,7 @@ function simulate(D, G, T, Cl, opts) {
 
 /* ---------- full assessment ---------- */
 function assess(D) {
-  const Cl = CLIMATES[D.climate], G = geometry(D);
+  const Cl = clim(D), G = geometry(D);
   if (!G.nCells) return null;
   const T = solarTables(D, G, Cl);
   const H = O.heat[D.heat], Co = O.cool[D.cool];
@@ -446,18 +519,24 @@ function eaveCheck(Cl, depth) {
   const sumS = sunVec(Cl.lat, 355, 12), winS = sunVec(Cl.lat, 172, 12);
   return {summer: eaveShade(depth, 1.5, sumS, 0), winter: eaveShade(depth, 1.5, winS, 0)};
 }
-function bestEave(Cl) { let best = 0, score = -9; O.eaves.forEach(d => { const c = eaveCheck(Cl, d), s = c.summer - c.winter * 1.3; if (s > score + .02) { score = s; best = d; } }); return best; }
+function bestEave(Cl) { if (Cl.type === 'tropical') return .9; let best = 0, score = -9; O.eaves.forEach(d => { const c = eaveCheck(Cl, d), s = c.summer - c.winter * 1.3; if (s > score + .02) { score = s; best = d; } }); return best; }
 
 /* ---------- nature coach: tips about the design ---------- */
 function tips(a) {
-  const D = a.D, G = a.G, Cl = a.Cl, out = [];
+  const D = a.D, G = a.G, Cl = a.Cl, out = [], place = Cl.custom ? 'your block' : Cl.name;
   const add = (good, icon, text, weight) => out.push({good, icon, text, w: weight || 1});
   const facing = g => { const z = (g.az + 360) % 360; return z >= 315 || z < 45 ? 'N' : z < 135 ? 'E' : z < 225 ? 'S' : 'W'; };
   const glassBy = {N: 0, E: 0, S: 0, W: 0}; G.segs.forEach(g => { if (g.win) glassBy[facing(g)] += g.win.area; });
   const glass = Object.values(glassBy).reduce((x, y) => x + y, 0);
   const hot = Cl.tmax.some(t => t >= 26), cold = Math.min(...Cl.tmin) < 6;
+  const tropical = Cl.type === 'tropical';
+  if (tropical) {
+    add(D.eaves >= .9, '🌴', D.eaves >= .9 ? `Wide ${D.eaves * 1000} mm eaves shade your walls all year. In the tropics there's no cold season to catch sun for!` : 'In the tropics you want shade ALL year, because there\'s no cold winter. Use wide eaves (900 mm or more) on every side.', 4);
+    if (['doublebrick', 'rammed'].includes(D.wall)) add(false, '🪨', 'Heavy walls store the day\'s heat and release it at night, and tropical nights stay warm. Lightweight, well-shaded, breezy houses often work better here.', 2);
+  }
   // north glass
-  if (glass > 0 && glassBy.N / glass >= .4) add(true, '☀️', `${Math.round(glassBy.N / glass * 100)}% of your glass faces north. In winter the low sun shines deep inside to warm the house for free.`, 3);
+  if (tropical) { /* winter sun is not wanted in the tropics */ }
+  else if (glass > 0 && glassBy.N / glass >= .4) add(true, '☀️', `${Math.round(glassBy.N / glass * 100)}% of your glass faces north. In winter the low sun shines deep inside to warm the house for free.`, 3);
   else if (cold) add(false, '☀️', 'Not much glass faces north. In the southern hemisphere the winter sun is in the NORTH sky. North windows are free heaters!', 3);
   // west glass
   const westUnshaded = G.segs.filter(g => g.win && facing(g) === 'W' && !D.extShade && g.nb !== 'pergola' && g.nb !== 'patio' && !G.trees.some(t => t.kind === 'tree_d' || t.kind === 'tree_e')).reduce((s, g) => s + g.win.area, 0);
@@ -465,10 +544,10 @@ function tips(a) {
   else if (hot && glassBy.W > 0) add(true, '🌇', 'Your west windows have some shade from the harsh afternoon sun. Nice!', 1);
   // eaves
   const ideal = bestEave(Cl), ec = eaveCheck(Cl, D.eaves);
-  if (glassBy.N > 0) {
+  if (glassBy.N > 0 && !tropical) {
     if (ec.summer > .7 && ec.winter < .25) add(true, '🏠', `Your ${D.eaves * 1000} mm eaves block ${Math.round(ec.summer * 100)}% of the high summer sun but let in ${Math.round((1 - ec.winter) * 100)}% of the low winter sun on north windows. That's using the sun's path!`, 3);
-    else if (ec.summer <= .7) add(false, '🏠', `Your eaves are too short to block the high summer sun on north windows. Try about ${ideal * 1000} mm for ${Cl.name}.`, 3);
-    else add(false, '🏠', `Your eaves are so deep they block the winter sun too. Try about ${ideal * 1000} mm for ${Cl.name}.`, 2);
+    else if (ec.summer <= .7) add(false, '🏠', `Your eaves are too short to block the high summer sun on north windows. Try about ${ideal * 1000} mm for ${place}.`, 3);
+    else add(false, '🏠', `Your eaves are so deep they block the winter sun too. Try about ${ideal * 1000} mm for ${place}.`, 2);
   }
   // trees
   G.trees.forEach(t => {
@@ -481,7 +560,7 @@ function tips(a) {
   });
   if (!G.trees.length) add(false, '🌱', 'No trees yet! Trees shade walls and windows, and cool the air around the house as they "sweat" water (transpiration).', 2);
   // cross ventilation
-  if (hot) { if (G.cross) add(true, '🌬️', `Windows on opposite sides let breezes flow right through (cross-ventilation)${Cl.seaBreeze ? ', perfect for catching Perth\'s afternoon sea breeze' : ''}. Convection carries the heat out.`, 3);
+  if (hot) { if (G.cross) add(true, '🌬️', `Windows on opposite sides let breezes flow right through (cross-ventilation)${Cl.breezeName ? ', perfect for catching ' + Cl.breezeName : ''}. Convection carries the heat out.`, 3);
     else add(false, '🌬️', 'Put windows on OPPOSITE sides of the house so breezes can flow through (cross-ventilation).', 3); }
   // roof
   if (hot && O.colour[D.roofCol].a > .7) add(false, '🏚️', 'A dark roof absorbs sunlight and gets scorching hot. That heat radiates down into the house. A light roof reflects it away.', 3);
@@ -493,8 +572,8 @@ function tips(a) {
   if (cold && D.glazing === 'single') add(false, '🪟', 'Single glazing lets heat conduct straight out of windows on cold nights. Double glazing traps a layer of still air.', 3);
   // thermal mass
   const massive = ['doublebrick', 'rammed'].includes(D.wall) || O.floor[D.floor].ground;
-  if (massive && (glassBy.N > 4 || (hot && D.openWin))) add(true, '🪨', `Your thermal mass (${O.floor[D.floor].ground ? 'concrete slab' : ''}${O.floor[D.floor].ground && ['doublebrick', 'rammed'].includes(D.wall) ? ' + ' : ''}${['doublebrick', 'rammed'].includes(D.wall) ? O.wall[D.wall].label.toLowerCase() : ''}) soaks up heat during the day and releases it slowly at night.`, 2);
-  if (!massive) add(false, '🪨', 'Your house has very little thermal mass, so its temperature swings quickly. A concrete slab or brick or earth walls act like a heat "battery".', 2);
+  if (massive && !tropical && (glassBy.N > 4 || (hot && D.openWin))) add(true, '🪨', `Your thermal mass (${O.floor[D.floor].ground ? 'concrete slab' : ''}${O.floor[D.floor].ground && ['doublebrick', 'rammed'].includes(D.wall) ? ' + ' : ''}${['doublebrick', 'rammed'].includes(D.wall) ? O.wall[D.wall].label.toLowerCase() : ''}) soaks up heat during the day and releases it slowly at night.`, 2);
+  if (!massive && !tropical) add(false, '🪨', 'Your house has very little thermal mass, so its temperature swings quickly. A concrete slab or brick or earth walls act like a heat "battery".', 2);
   // air leaks
   if (D.seal === 'leaky') add(false, '💨', 'Your house is leaky! Air pouring through gaps carries heat with it (convection). Sealing gaps is one of the cheapest upgrades.', 2);
   // micro-climate
@@ -508,7 +587,7 @@ function tips(a) {
   if (garW && hot) add(true, '🚗', 'The garage acts as a buffer zone, shielding the house from hot sun on that side.', 1);
   // services
   if (D.dry === 'line') add(true, '👕', 'Drying clothes on the line uses free solar and wind energy!', 1);
-  if (D.pv === 0) add(false, '🔆', `Solar panels would turn ${Cl.name}'s sunshine into electricity.`, 2);
+  if (D.pv === 0) add(false, '🔆', `Solar panels would turn ${place}'s sunshine into electricity.`, 2);
   else if (D.pvDir === 'S') add(false, '🔆', 'Your solar panels face south, away from the sun! In Australia panels should face north.', 3);
   if (D.hw === 'elec') add(false, '🚿', 'An electric storage hot water system is one of the biggest energy users. Try solar or heat-pump hot water.', 2);
   if (D.heat === 'bar') add(false, '🔌', 'Electric bar heaters turn 1 unit of electricity into 1 unit of heat. A reverse-cycle heat pump moves 3 to 4 units of heat for the same electricity!', 2);
@@ -516,5 +595,5 @@ function tips(a) {
   return out.sort((x, y) => (x.good - y.good) || (y.w - x.w));
 }
 
-window.ENGINE = {LOT_C, LOT_R, CELL, WALL_H, DAYS, MONTHS, CLIMATES, O, PRICE, DEFAULT, sunVec, irradiance, geometry, assess, day, costs, basic, tips, eaveCheck, bestEave, toENU, foliage, key};
+window.ENGINE = {STATIONS, clim, nearest, parseLocation, distKm, LOT_C, LOT_R, CELL, WALL_H, DAYS, MONTHS, CLIMATES, O, PRICE, DEFAULT, sunVec, irradiance, geometry, assess, day, costs, basic, tips, eaveCheck, bestEave, toENU, foliage, key};
 })();

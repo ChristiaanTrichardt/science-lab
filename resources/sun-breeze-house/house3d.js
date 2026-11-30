@@ -209,11 +209,11 @@ function label(text, pos, size, col) {
   sp.position.copy(pos); sp.scale.set(size * 4, size, 1); sp.renderOrder = 10; return sp;
 }
 function sunDir(D) {
-  const s = E.sunVec(E.CLIMATES[D.climate].lat, SEASON[state.season].doy, state.hour);
+  const s = E.sunVec(E.clim(D).lat, SEASON[state.season].doy, state.hour);
   return toScene(D, s.E, s.N, s.U).normalize();
 }
 function sunAndSky(D) {
-  const Cl = E.CLIMATES[D.climate], dir = sunDir(D), alt = Math.asin(Math.max(-1, Math.min(1, dir.y)));
+  const Cl = E.clim(D), dir = sunDir(D), alt = Math.asin(Math.max(-1, Math.min(1, dir.y)));
   const day = Math.max(0, Math.min(1, alt / (12 * RAD)));
   sun.position.copy(dir.clone().multiplyScalar(80)); sun.target.position.set(0, 0, 0);
   sun.intensity = .95 * day; sun.visible = dir.y > 0;
@@ -241,7 +241,7 @@ function sunAndSky(D) {
 function setSun(season, hour) { if (season) state.season = season; if (hour != null) state.hour = hour; if (!ok || !state.D) return; const leafyNow = E.foliage(SEASON[state.season].m, 'tree_d') > .5; if (season) build(state.D, state.a); else sunAndSky(state.D); return leafyNow; }
 function setMode(o) { Object.assign(state, o); if (ok && state.D) build(state.D, state.a); }
 function info(D) {
-  const s = E.sunVec(E.CLIMATES[D.climate].lat, SEASON[state.season].doy, state.hour), alt = Math.asin(s.U) / RAD, az = (Math.atan2(s.E, s.N) / RAD + 360) % 360;
+  const s = E.sunVec(E.clim(D).lat, SEASON[state.season].doy, state.hour), alt = Math.asin(s.U) / RAD, az = (Math.atan2(s.E, s.N) / RAD + 360) % 360;
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   return alt <= 0 ? '🌙 The sun has set' : `☀️ Sun ${Math.round(alt)}° high in the ${dirs[Math.round(az / 45) % 8]} sky`;
 }
