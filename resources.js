@@ -41,7 +41,9 @@ window.CATEGORIES = [
   { id: "skills",        name: "Science Skills", emoji: "🔬", color: "#22d3ee",
     blurb: "Investigations, data, graphing and working like a scientist." },
   { id: "class-games",   name: "Class Games",   emoji: "🎲", color: "#fb7185",
-    blurb: "Whole-class games for revision, vocab and fun." }
+    blurb: "Whole-class games for revision, vocab and fun." },
+  { id: "robotics",      name: "Robotics & Coding", emoji: "🤖", color: "#f97316",
+    blurb: "VEX IQ practice tools, block coding and engineering." }
 ];
 
 /* ---------------------------------------------------------------------
@@ -60,6 +62,12 @@ window.CATEGORIES = [
    - emoji:       optional icon for the card
    --------------------------------------------------------------------- */
 window.RESOURCES = [
+  /* ---------- Robotics & Coding ---------- */
+  {id:"vex-iq-sim", title:"IQ Practice Field", subtitle:"VEX IQ block-coding simulator", category:"robotics", type:"interactive", years:"Robotics team",
+    description:"Practise VEX IQ autonomous code before touching the real robot. VEXcode-style blocks drive a to-scale virtual robot on a 6 × 8 ft field, with your own robot's size, motors and sensors, calibration to match the real thing, a measuring tool, practice challenges and a field editor.",
+    path:"resources/vex-iq-sim/index.html", thumb:"resources/vex-iq-sim/thumb.svg", emoji:"🤖", added:"2026-11-30",
+    tags:["VEX","VEX IQ","robotics","coding","blocks","VEXcode","autonomous","simulator","STEM"]},
+
   /* ---------- Class Games ---------- */
   {id:"imposter", title:"Imposter", subtitle:"Pass-the-device word game", category:"class-games", type:"interactive", years:"All years",
     description:"Everyone gets the same secret word except the imposter! Add your class, choose how many imposters, pick science word packs or upload your own lists, then pass the device around. Includes a clue order, discussion timer and scoreboard.",

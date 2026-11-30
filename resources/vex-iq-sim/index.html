@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IQ Practice Field</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#1c2433;--ink2:#56627a;--line:#dde3ec;--navy:#1c2a4a;--go:#22c55e;--stop:#ef4444;--acc:#ff7a1a;--blue:#3e8ef7}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.app{display:flex;flex-direction:column;height:100vh}
+.top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--navy);color:#fff;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font-family:Rubik,sans-serif;font-weight:800;font-size:1.1rem;white-space:nowrap}
+.logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--acc),#ffb35c);display:grid;place-items:center;font-style:normal}
+.top select{background:#2c3d63;border:1px solid #415680;border-radius:10px;padding:7px 10px;color:#fff;font-weight:700;max-width:300px}
+.tb{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:10px;background:#2c3d63;border:1px solid #415680;color:#fff;font-weight:700;font-size:.86rem;white-space:nowrap}
+.tb:hover{background:#38507f}
+.tb small{opacity:.7;font-weight:600}
+.sp{flex:1}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(380px,1fr);min-height:0}
+#blockly{min-height:0;height:100%;position:relative}
+.side{display:flex;flex-direction:column;min-height:0;overflow:auto;border-left:1px solid var(--line);background:var(--bg);padding:10px;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 1px 2px rgba(20,30,60,.05)}
+.runbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:.9rem}
+.btn:hover{background:#f3f6fb}
+.btn.go{background:var(--go);border-color:#16a34a;color:#fff}
+.btn.go:hover{background:#16a34a}
+.btn.stop{background:var(--stop);border-color:#dc2626;color:#fff}
+.btn.big{min-height:44px;font-size:1rem;padding:0 20px}
+.btn.sm{min-height:30px;padding:0 9px;font-size:.8rem}
+.btn.danger{color:#b42318}
+.modebtn.on{background:#fff3e6;border-color:var(--acc);color:#b45309}
+.runbar select{border:1px solid var(--line);border-radius:10px;padding:8px;font-weight:700;background:#fff}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;color:var(--ink2)}
+.chk input{accent-color:var(--blue)}
+.fieldwrap{position:relative;border-radius:12px;overflow:hidden;background:#2a2f3a}
+#field{display:block;width:100%;touch-action:none;outline:none}
+.status{display:flex;flex-wrap:wrap;gap:6px;font-size:.8rem;font-weight:700;color:var(--ink2);margin-top:8px}
+.status span{padding:4px 8px;border-radius:8px;background:#f1f4f9}
+.status .bump{background:#fee2e2;color:#b42318}
+.desc{font-size:.86rem;color:var(--ink2);margin:6px 2px 0}
+.msg{padding:10px 12px;border-radius:12px;font-weight:600;font-size:.88rem;line-height:1.45}
+.msg.good{background:#dcfce7;color:#14532d}.msg.bad{background:#fee2e2;color:#7f1d1d}.msg.warn{background:#fef3c7;color:#78350f}.msg.info{background:#e0ecff;color:#1e3a8a}
+.brainbox{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.brain{background:#0f1a12;color:#9ef7a8;font-family:ui-monospace,Consolas,monospace;font-size:.85rem;border-radius:10px;padding:8px 10px;min-height:96px;border:4px solid #2b3a2d;line-height:1.35;overflow:hidden}
+.brainlab{font-weight:800;font-size:.8rem;color:var(--ink2);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center}
+.editbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#props{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:.85rem}
+.muted{color:var(--ink2)}
+.sw{width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.sw.on{box-shadow:0 0 0 3px var(--ink)}
+input.mini,select.mini{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fff;min-width:0}
+input.num{width:90px}
+.paneTabs{display:none}
+/* modal */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(15,20,35,.55);display:grid;place-items:center;padding:14px}
+.mcard{width:min(720px,100%);max-height:calc(100vh - 28px);overflow:auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45)}
+.mcard h2{font-family:Rubik,sans-serif;margin:0 0 6px}
+.mcard h3{margin:16px 0 6px;font-size:1rem}
+.mcard .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mcard .grid label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.85rem}
+.mrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.mrow label{font-size:.8rem;display:flex;gap:4px;align-items:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.row.end{justify-content:flex-end;margin-top:16px}
+.cal{padding:12px;border-radius:12px;background:#f3f6fb;margin-top:10px;line-height:1.5}
+code{background:#eef2f8;padding:1px 6px;border-radius:6px;font-size:.88em}
+/* blockly tweaks */
+.blocklyToolboxDiv{border-right:1px solid var(--line)}
+.blocklyTreeRow{border-radius:8px!important;margin:2px 6px!important;height:34px!important;line-height:34px!important}
+.blocklyTreeLabel{font-family:Inter,sans-serif!important;font-weight:700!important;font-size:.86rem!important}
+@media (max-width:900px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .paneTabs{display:flex;gap:4px;background:#2c3d63;border-radius:10px;padding:3px}
+  .paneTabs button{border:0;background:none;color:#cbd5ea;font-weight:800;padding:6px 12px;border-radius:8px}
+  .paneTabs button.on{background:#fff;color:var(--navy)}
+  body:not([data-pane="field"]) .side{display:none}
+  body[data-pane="field"] #blockly{display:none}
+  .side{border-left:0}
+  .mcard .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo"><i>🤖</i>IQ Practice Field</div>
+    <div class="paneTabs" id="paneTabs"><button data-p="blocks" class="on">🧩 Blocks</button><button data-p="field">🏟️ Field</button></div>
+    <select id="fieldSel" title="Choose a field or challenge"></select>
+    <span class="sp"></span>
+    <button class="tb" id="robotBtn">🤖 <span id="robotName">Robot</span></button>
+    <button class="tb" id="calBtn">📏 Calibrate</button>
+    <button class="tb" id="newBtn" title="Clear the blocks">🆕</button>
+    <button class="tb" id="saveBtn" title="Download your code">💾</button>
+    <button class="tb" id="openBtn" title="Open saved code">📂</button>
+    <button class="tb" id="helpBtn">❓</button>
+  </header>
+  <div class="main">
+    <div id="blockly"></div>
+    <aside class="side">
+      <div class="card">
+        <div class="runbar">
+          <button class="btn go big" id="runBtn">▶ Run</button><button class="btn stop big hidden" id="stopBtn">■ Stop</button>
+          <button class="btn" id="resetBtn" title="Put everything back to the start">↺ Reset</button>
+          <select id="speed" title="Simulation speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+          <span class="sp"></span>
+          <button class="btn modebtn" data-m="measure" title="Measure distances and angles">📏 Measure</button>
+          <button class="btn modebtn" data-m="edit" title="Edit the field">✏️ Edit</button>
+          <button class="btn modebtn" data-m="drive" title="Drive with the keyboard">🎮 Drive</button>
+        </div>
+        <div class="runbar" style="margin-top:6px">
+          <label class="chk"><input type="checkbox" id="matchT"> 60 s match timer</label>
+          <label class="chk"><input type="checkbox" id="resetRun"> Reset field on Run</label>
+          <label class="chk"><input type="checkbox" id="beam" checked> Show distance sensor</label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="fieldwrap"><canvas id="field" tabindex="0"></canvas></div>
+        <div class="status" id="status"></div>
+        <p class="desc" id="fieldDesc"></p>
+        <div id="editBar" class="hidden" style="margin-top:8px">
+          <div class="editbar"><b style="font-size:.85rem">Add:</b><button class="btn sm" data-add="target">🎯 Target</button><button class="btn sm" data-add="ball">⚽ Ball</button><button class="btn sm" data-add="cube">🟦 Cube</button><button class="btn sm" data-add="zone">🟩 Zone</button><button class="btn sm" data-add="wall">🧱 Wall</button><span class="sp"></span><button class="btn sm danger" id="clearField">Clear all</button></div>
+          <div id="props"></div>
+        </div>
+        <div id="driveHelp" class="hidden desc"><b>🎮 Keyboard:</b> ↑ ↓ drive · ← → turn · R / F arm up/down · E / Q claw or intake</div>
+      </div>
+      <div class="msg hidden" id="msg"></div>
+      <div class="card brainbox"><div class="brainlab">BRAIN SCREEN</div><div class="brain" id="brain"></div></div>
+    </aside>
+  </div>
+</div>
+<div class="modal hidden" id="modal"></div>
+<input type="file" id="fileIn" accept=".json,.iqblocks,application/json" class="hidden">
+<script src="https://unpkg.com/blockly@10.4.3/blockly.min.js"></script>
+<script src="sim.js"></script>
+<script src="blocks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
